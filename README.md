@@ -26,6 +26,11 @@ provenance, and the assumptions the simulation makes.
 
 ## Documents
 
+- **[`docs/exp.md`](docs/exp.md)** — (in Persian) four experiments on the
+  simulator: forwards-then-ordered versus ordered-only tie-breaking, whether the
+  random draws touch the result, and how bloc loyalty interacts with
+  reserved-seat floors. Every number is produced by
+  [`app/tools/experiments.ts`](app/tools/experiments.ts), which is deterministic.
 - **[`docs/doc.md`](docs/doc.md)** — (in Persian) a report on four defects found
   in the R `vote` package during differential testing, each with a
   self-contained reproduction. Written to be circulated as a caution to others
