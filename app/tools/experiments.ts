@@ -175,3 +175,50 @@ for (const depth of DEPTHS) {
   }
 }
 console.log("\nseat columns are mean seats won per election, out of 12.");
+
+// ---------------------------------------------------------------------------
+// D. What does each group win WITHOUT a floor?
+//
+// This is the experiment the recommendation rests on: the floors only tell you
+// what a group is guaranteed, not what it would have earned unaided. Running
+// the same ballots with every floor set to zero separates the two.
+// ---------------------------------------------------------------------------
+console.log("\n" + "=".repeat(74));
+console.log("D. UNAIDED PERFORMANCE   100 elections per level, no floors, depth 36");
+console.log("=".repeat(74));
+
+const NO_FLOORS: GroupSpec[] = GROUPS.map((g) => ({ ...g, minSeats: 0 }));
+const RUNS = 100;
+
+function unaided(loyalty: number) {
+  const per = [[], [], []] as number[][];
+  for (let s = 1; s <= RUNS; s++) {
+    const cfg: SimConfig = { ...base(s, loyalty, 36), groups: NO_FLOORS };
+    const elect = generateElectorate(cfg);
+    const r = stv(elect.ballots, elect.candidates, {
+      nseats: SEATS, ties: "o", groups: elect.groups, seed: TIE_SEED,
+    }) as any;
+    const seats = [0, 0, 0];
+    r.elected.forEach((i: number) => seats[elect.candidateGroup[i]]++);
+    seats.forEach((v, g) => per[g].push(v));
+  }
+  return per;
+}
+
+const pct = (xs: number[], f: (x: number) => boolean) =>
+  ((100 * xs.filter(f).length) / xs.length).toFixed(0) + "%";
+const mean = (xs: number[]) => (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(2);
+
+for (const [gi, label, floor] of [[2, "MINORITY BLOC (12 cand, 10% of voters, floor 2)", 2],
+                                  [0, "WOMEN (30 cand, 50% of voters, floor 4)", 4]] as const) {
+  console.log(`\n-- ${label} --`);
+  console.log(row(["loyalty", "mean", "min", "max", "won 0", `below ${floor}`, "floor needed"], 12));
+  for (const loyalty of [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]) {
+    const xs = unaided(loyalty)[gi];
+    console.log(row([
+      loyalty.toFixed(1), mean(xs), Math.min(...xs), Math.max(...xs),
+      pct(xs, (x) => x === 0), pct(xs, (x) => x < floor),
+      xs.filter((x) => x < floor).length ? "yes" : "no",
+    ], 12));
+  }
+}
