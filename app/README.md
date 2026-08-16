@@ -1,0 +1,249 @@
+# STV Simulator — reserved seats and pre-declared tie-breaking
+
+A browser app that simulates a Single Transferable Vote election with
+**reserved seats for several groups** and a **tie-breaking rule fixed before
+the ballots are counted**.
+
+Set the size of the electorate, define the groups, give each a reserved-seat
+floor, and the app generates ballots, runs the count, and shows every count,
+transfer, tie and constraint that shaped the result.
+
+## Running it
+
+Everything runs from the `app/` directory. Node 18+ is required; there is no
+database, backend or network access involved.
+
+```bash
+cd app
+npm install
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the app at **http://localhost:5173**. Edit the settings on the left, press *Run the election*. |
+| `npm test` | Runs the 28 regression tests against the reference paper's published results. |
+
+| `npm run build` | Type-checks and produces a static bundle in `dist/`. |
+| `npm run test:watch` | Re-runs the tests as you edit. |
+
+### Trying it out
+
+The app opens on a worked example — 100 voters, 72 candidates, three groups,
+12 seats — and counts it immediately, so there is a result on screen before you
+change anything. From there:
+
+- **Watch a floor actually bite.** Raise *Minority bloc* reserved seats to 4.
+  The *Reserved-seat interventions* card fills up with the counts where the
+  floor changed who was eliminated.
+- **Make ties decide the election.** Drag *Spread in candidate appeal* to 0.
+  Candidates become interchangeable, so far more ties reach the Ordered method
+  and the seeded draw.
+- **Check reproducibility.** Note the winners, change the draw seed, run again —
+  some seats move. Change it back and the original result returns exactly. That
+  is the property that makes publishing the seed in advance meaningful.
+- **Confirm the count.** *Count by count* shows every quota, transfer, election
+  and elimination, so any result on screen can be traced by hand.
+
+### Other scenarios
+
+`npm run scenario` runs [`scenarios/worked-example.ts`](scenarios/worked-example.ts).
+Copy that file and adjust the config block to model a different election — it
+prints the setup, the result, whether any floor bound, how every tie resolved,
+and checks the invariants.
+
+## Configuring an election
+
+The panel keeps the numbers consistent as you type, so an invalid election
+cannot be counted:
+
+- **The field size is authoritative.** Change one group's candidate count and
+  the others re-split the remainder proportionally, so the groups always sum to
+  the candidate total. Change the total and every group scales with it.
+- **Floors are capped at what is available.** Raising a group's reserved seats
+  beyond the unreserved remainder clamps it, and a floor can never exceed the
+  candidates standing for that group.
+- **Seats and percentages stay in step.** Set a floor either way — entering 30%
+  of the seats is rounded up.
+- **Errors block the count.** Anything that cannot be counted — more seats than
+  candidates, floors exceeding the seats — disables the run button and says
+  what to fix. Warnings (a group with no candidates, ballots too shallow for the
+  seats) are shown but do not block.
+
+## Verified against the reference implementation
+
+The engine is differential-tested against the actual R `vote` package, not just
+against the paper. 600 random elections — 3–8 candidates, 4–23 ballots, both
+tie-breaking methods, a third of them with a reserved group — are counted by
+both implementations and compared on **elected order, elimination order, the
+quota at every count, and every candidate's vote total at every count**.
+
+```bash
+npm run difftest:gen -- 600     # generate cases
+npm run difftest:ref            # count them with the R package (needs R + vote)
+npm run difftest                # compare
+```
+
+Result: **every comparable case agrees**, except five where the reference is
+wrong (see below). Cases the reference settled with a random draw are skipped,
+because R's Mersenne-Twister and our seeded generator cannot agree by
+construction.
+
+### Two places this engine deliberately differs from the R package
+
+**1. Ties separated only by floating-point rounding.** The reference compares
+vote totals exactly. Totals are sums of transfer weights, so candidates who are
+mathematically tied routinely differ in the last bits — and the reference then
+picks whichever float happened to land lower, without recording a tie or
+consulting its own tie-break rule. In one differential case R eliminated a
+candidate on a gap of 8.9e-16. This engine compares with a tolerance, so those
+ties reach the declared tie-break rule instead. All five remaining differential
+disagreements are this, and in each one the reference is the one bypassing its
+own documented behaviour.
+
+**2. The reference's below-quota shortcut for reserved seats.** The R
+implementation contains a rule the paper never describes: once no unmarked
+candidate remains in play, it elects the leading marked candidate *regardless of
+the quota*. With one group and one seat this turns a three-count election into a
+single count, electing on 4.000 votes against a quota of 5.001.
+
+This engine does not do that by default, for two reasons. The published
+Algorithm 1 never elects below quota; and here every candidate normally belongs
+to a group, so the rule would fire from the first count and collapse the count
+into a plurality. Worse, generalized to several groups it elects the leading
+marked candidate without checking *which* group's minimum is outstanding, and
+can leave a group below its floor — the engine's own end-of-count assertion
+catches this.
+
+`referenceGroupShortcut: true` enables the reference behaviour. Turning it on
+accounts for 32 of the 37 differential disagreements, which is how the rule was
+identified in the first place.
+
+## Where the algorithm comes from
+
+The count implements Algorithm 1 of
+
+> Raftery, A. E., Ševčíková, H. and Silverman, B. W. (2021).
+> *The vote Package: Single Transferable Vote and Other Electoral Systems in R.*
+> The R Journal 13/2, 673–697.
+
+`test/stv.test.ts` reproduces that paper's published worked examples
+number-for-number — the `food_election` and `faculty` counts, their quota
+sequences and transfers, the `ordered.tiebreak` ranking, the `fo` and `f`
+tie-break labels, and the reserved-seats example. If the engine ever drifts from
+the reference, those tests fail.
+
+## Tie-breaking, declared in advance
+
+Ties are broken by a three-step cascade, and the label recorded for each tie
+says how far down it had to go:
+
+| Label | What settled it |
+|---|---|
+| `f` / `b` | **Forwards** or **Backwards**: the earliest (or latest) count at which the tied candidates had different votes. |
+| `fo` / `bo` | Forwards/Backwards failed; the **Ordered** method settled it. |
+| `fos` / `bos` | Ordered failed too; a **seeded random draw** settled it. |
+
+The **Ordered** method ranks candidates by their number of first preferences,
+breaking ties on second preferences, then third, and so on. It is computed from
+the ballots **once, before the count begins**, and never revised as candidates
+are elected or eliminated.
+
+This is what makes the rule publishable in advance. The two things a returning
+officer must commit to — the primary method (`f` or `b`) and the draw seed — are
+both chosen before voting opens. Everything else is a deterministic function of
+the ballots. Publish those two values up front and anyone can re-run the count
+and get the identical result, so no tie can be steered after the ballots are
+seen.
+
+At the default settings (100 voters, 72 candidates, 10 preferences each) around
+**25 candidates attract no preferences at all**. They are all tied with each
+other, the Ordered method cannot separate them, and their elimination order is
+decided purely by the seeded draw. That is not a defect — it is the reason the
+seed has to be committed beforehand.
+
+## Reserved seats across several groups
+
+The reference implementation supports exactly **one** marked group. The paper
+notes the extension to several constraints is possible but leaves it
+unimplemented:
+
+> However, in the vote package, for now, it is implemented only for one
+> constraint.
+
+This app implements that extension for any number of **disjoint** groups, each
+with a minimum. Writing `deficit(g)` for the seats group `g` still needs to
+reach its floor, and `free` for the seats left over once every floor is provided
+for:
+
+- **A candidate may be elected** if their own group still has a deficit, or if
+  `free > 0`. So once the seats not spoken for are used up, only candidates from
+  groups still short of their floor can win.
+- **A candidate may be eliminated** only if their group would still have enough
+  candidates in play to reach its floor.
+- **When `free` reaches 0**, candidates in groups with no deficit can no longer
+  win anything, so elimination is restricted to them — even when they are ahead
+  on votes.
+
+Reduced to one group this is exactly the paper's rule, and the test suite
+verifies it reproduces the paper's example: Gauss is eliminated despite
+outpolling both Cauchy and Poisson, because the only seat left was the reserved
+one.
+
+Floors are **minimums, not quotas** — a group that earns more seats than its
+floor keeps them.
+
+The app records every point where a floor changed the outcome, under
+*Reserved-seat interventions*, so a constrained result can always be told apart
+from one the votes produced on their own.
+
+## What the simulation assumes
+
+- **Groups are disjoint.** Each candidate belongs to exactly one group. Modelling
+  overlapping attributes (a candidate who is both a woman and in an ethnic bloc,
+  each with its own floor) needs a feasibility check over set intersections
+  rather than per-group counters, and is not implemented.
+- **No equal rankings.** Voters give a strict order over the candidates they
+  rank. The reference package's `equal.ranking` mode is not implemented.
+- **Ballots are validated before counting.** A ballot's non-zero entries must be
+  exactly 1..r with no duplicates or gaps; anything else is rejected and
+  reported on `invalidBallots` rather than counted. Pass `invalidPartial` to
+  accept a ballot up to its last good preference instead.
+- **Vote totals compare with a tolerance**, not with `===`. Totals are sums of
+  floating-point transfer weights, so mathematically tied candidates routinely
+  differ in the last bits; comparing exactly would let that noise decide who is
+  elected, bypassing the tie-break rule declared before the count.
+- **Ballots are synthetic.** Each voter scores every candidate as a mix of
+  own-group affinity (*bloc loyalty*), a shared appeal term (*spread in
+  candidate appeal*, so popularity is correlated across voters), and private
+  taste, then ranks their top *n*. Lower appeal spread makes candidates more
+  interchangeable and produces more ties.
+- **Droop quota, recomputed each count.** The quota is
+  `live vote / (seats remaining + 1) + 0.001`. It holds steady while surpluses
+  transfer exactly and falls as ballots exhaust, which is what lets the final
+  seats be filled on a real quota instead of by default. `constantQuota` and
+  `quotaHare` are supported by the engine but not exposed in the UI.
+
+## Layout
+
+```
+src/stv/          the count — engine only, no DOM
+  types.ts          ballots, groups, counts, tie and constraint records
+  numeric.ts        tolerant comparison of vote totals
+  ballots.ts        ballot validation and partial-validity repair
+  rng.ts            seeded RNG (mulberry32)
+  orderedTiebreak.ts  the Ordered method, computed before the count
+  tiebreak.ts       the forwards/backwards → Ordered → draw cascade
+  stv.ts            Algorithm 1 + generalized reserved seats
+src/sim/          synthetic electorate generation
+src/config/       config state, auto-reconciliation and validation
+  model.ts          keeps groups summing to the field size, clamps floors
+  validate.ts       blocking errors and non-blocking warnings
+src/ui/           rendering
+  config.ts         the settings panel, built once and mutated in place
+  results.ts        outcome, tie log, count table
+test/             regression tests against the paper, plus audit regressions
+```
+
+The engine has no dependency on the UI or on the simulator, so it can be reused
+directly against real ballots: pass an `N × M` matrix of preference ranks
+(0 = unranked) to `stv()`.

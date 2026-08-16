@@ -1,0 +1,43 @@
+# STV voting
+
+Single Transferable Vote with reserved seats for multiple groups and a
+tie-breaking rule fixed before the ballots are counted.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| [`app/`](app/) | The simulator — TypeScript STV engine, ballot generator, and browser UI. Start here. |
+| [`docs/`](docs/) | The reference paper and the project roadmap. |
+| [`vote/`](vote/) | The installed R `vote` package, kept as the reference implementation. |
+
+## Quick start
+
+```bash
+cd app
+npm install
+npm run dev       # http://localhost:5173
+npm test          # 28 regression tests against the reference paper
+
+```
+
+See [`app/README.md`](app/README.md) for what to try first, the algorithm's
+provenance, and the assumptions the simulation makes.
+
+## Documents
+
+- **[`docs/doc.md`](docs/doc.md)** — (in Persian) a report on four defects found
+  in the R `vote` package during differential testing, each with a
+  self-contained reproduction. Written to be circulated as a caution to others
+  using the package.
+- **[`docs/roadmap.html`](docs/roadmap.html)** — *Simulator to Ballot Box*: the
+  six-phase plan for turning the simulator into a system that can run binding
+  internal elections. Open it in a browser.
+- **`docs/The vote Package_ …pdf`** — Raftery, A. E., Ševčíková, H. and
+  Silverman, B. W. (2021), *The vote Package: Single Transferable Vote and Other
+  Electoral Systems in R*, The R Journal 13/2, 673–697. The count implements
+  this paper's Algorithm 1, and the test suite reproduces its worked examples.
+
+The roadmap is also published as a private web page. Republishing it from a new
+file path would create a *separate* page rather than updating that one, so pass
+the existing URL when updating it.
