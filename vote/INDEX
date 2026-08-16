@@ -1,0 +1,10 @@
+approval                Approval and Plurality Vote Count
+condorcet               Condorcet Vote Count
+count.votes             Count Votes
+dublin_west             Election Dataset to Dublin West Constituency
+food_election           Example Dataset
+ims_election            Datasets on IMS Election
+score                   Score Vote Count
+stv                     Single Transferable Vote
+tworound.runoff         Two-Round Runoff Vote Count
+vote-package            Election Vote Counting

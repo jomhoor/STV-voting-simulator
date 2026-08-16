@@ -1,0 +1,1041 @@
+<title>Simulator to Ballot Box</title>
+
+<style>
+  /* ---- tokens: light is the bare :root ------------------------------- */
+  :root {
+    --paper: #eef1f5;
+    --surface: #ffffff;
+    --surface-sunk: #f6f8fa;
+    --ink: #17202e;
+    --ink-soft: #4a5468;
+    --ink-faint: #79839a;
+    --rule: #d8dee7;
+    --rule-strong: #b9c3d1;
+    --indigo: #2d4a7c;
+    --indigo-soft: #e4ebf5;
+    --seal: #a6432e;
+    --seal-soft: #f8e9e5;
+    --verify: #1f6f4a;
+    --verify-soft: #e2f0e9;
+
+    --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+      serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "Helvetica Neue", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+      monospace;
+  }
+
+  /* system-dark (no stamp) — explicit light choice still wins */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #11151b;
+      --surface: #191f28;
+      --surface-sunk: #151a22;
+      --ink: #e7ebf1;
+      --ink-soft: #a9b3c4;
+      --ink-faint: #7c8698;
+      --rule: #2b3340;
+      --rule-strong: #3d4757;
+      --indigo: #91b6e6;
+      --indigo-soft: #1c2938;
+      --seal: #e0917c;
+      --seal-soft: #33201b;
+      --verify: #6ec79a;
+      --verify-soft: #142a20;
+    }
+  }
+
+  /* explicit dark choice */
+  :root[data-theme="dark"] {
+    --paper: #11151b;
+    --surface: #191f28;
+    --surface-sunk: #151a22;
+    --ink: #e7ebf1;
+    --ink-soft: #a9b3c4;
+    --ink-faint: #7c8698;
+    --rule: #2b3340;
+    --rule-strong: #3d4757;
+    --indigo: #91b6e6;
+    --indigo-soft: #1c2938;
+    --seal: #e0917c;
+    --seal-soft: #33201b;
+    --verify: #6ec79a;
+    --verify-soft: #142a20;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 3.5rem 1.5rem 6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+  }
+
+  a {
+    color: var(--indigo);
+  }
+  :focus-visible {
+    outline: 2px solid var(--indigo);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* ---- masthead ------------------------------------------------------ */
+  .masthead {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 1.75rem;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .masthead h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 5.5vw, 3.2rem);
+    line-height: 1.08;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .standfirst {
+    font-size: 1.1rem;
+    color: var(--ink-soft);
+    max-width: 52ch;
+    margin: 0;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1.25rem;
+    margin: 0;
+    padding-top: 0.5rem;
+  }
+  .facts div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .facts dt {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .facts dd {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  /* ---- generic section ----------------------------------------------- */
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+  h2 {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .section-note {
+    margin: 0;
+    color: var(--ink-soft);
+    max-width: 62ch;
+  }
+
+  /* ---- built already -------------------------------------------------- */
+  .built {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--verify);
+    border-radius: 3px;
+    padding: 1.25rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .built ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    color: var(--ink-soft);
+  }
+  .built strong {
+    color: var(--ink);
+  }
+
+  /* ---- phase rows ----------------------------------------------------- */
+  .phases {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    counter-reset: phase;
+  }
+  .phase {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0 1.75rem;
+    padding: 1.9rem 0;
+    border-top: 1px solid var(--rule);
+  }
+  .phase:first-child {
+    border-top: 2px solid var(--rule-strong);
+  }
+  .phase:last-child {
+    border-bottom: 2px solid var(--rule-strong);
+  }
+
+  .rail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    align-items: flex-start;
+  }
+  .ordinal {
+    font-family: var(--font-mono);
+    font-size: 1.9rem;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--indigo);
+    font-variant-numeric: tabular-nums;
+  }
+  .track {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    line-height: 1.35;
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    min-width: 0;
+  }
+  .phase h3 {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .purpose {
+    margin: 0;
+    color: var(--ink-soft);
+    max-width: 60ch;
+  }
+
+  .work {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  /* Marker pinned to column one; the label and its description stack in
+     column two, so neither falls into the narrow marker track. */
+  .work > li {
+    display: grid;
+    grid-template-columns: 0.85rem minmax(0, 1fr);
+    column-gap: 0.7rem;
+    row-gap: 0.15rem;
+    align-items: start;
+  }
+  .work > li::before {
+    content: "";
+    grid-column: 1;
+    grid-row: 1;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: 0.52rem;
+    border: 1px solid var(--rule-strong);
+    background: var(--surface-sunk);
+  }
+  .work > li > b {
+    grid-column: 2;
+    font-weight: 600;
+  }
+  .work > li > span {
+    grid-column: 2;
+    color: var(--ink-soft);
+  }
+
+  .gate {
+    margin-top: 0.3rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.7rem 0.9rem;
+    display: flex;
+    gap: 0.65rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .gate .lbl {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--verify);
+    white-space: nowrap;
+  }
+  .gate p {
+    margin: 0;
+    font-size: 0.93rem;
+    color: var(--ink-soft);
+    flex: 1 1 20rem;
+  }
+
+  .flag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    padding: 0.1rem 0.4rem;
+    border-radius: 2px;
+    background: var(--seal-soft);
+    color: var(--seal);
+    border: 1px solid currentColor;
+    vertical-align: 0.1em;
+  }
+  .flag.long {
+    background: var(--indigo-soft);
+    color: var(--indigo);
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    background: var(--surface-sunk);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 0.05em 0.3em;
+  }
+
+  /* ---- risks ---------------------------------------------------------- */
+  .risks {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .risk {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--seal);
+    border-radius: 3px;
+    padding: 1.05rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .risk h3 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.005em;
+  }
+  .risk p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.94rem;
+    max-width: 66ch;
+  }
+
+  /* ---- sequencing table ---------------------------------------------- */
+  .table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: var(--surface);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.9rem;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    background: var(--surface-sunk);
+  }
+  td:last-child {
+    white-space: normal;
+    min-width: 18rem;
+    color: var(--ink-soft);
+  }
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+  td .ord {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--indigo);
+    font-weight: 600;
+  }
+
+  footer {
+    border-top: 1px solid var(--rule);
+    padding-top: 1.25rem;
+    color: var(--ink-faint);
+    font-size: 0.85rem;
+    max-width: 62ch;
+  }
+
+  @media (max-width: 640px) {
+    .phase {
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+    .rail {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.7rem;
+    }
+    .ordinal {
+      font-size: 1.4rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div class="eyebrow">Roadmap</div>
+    <h1>Simulator to Ballot Box</h1>
+    <p class="standfirst">
+      What it takes to turn the STV simulator into a system that can run a
+      binding internal election — and hand anyone who doubts the result the
+      means to check it themselves.
+    </p>
+    <dl class="facts">
+      <div>
+        <dt>Context</dt>
+        <dd>Internal org elections</dd>
+      </div>
+      <div>
+        <dt>Reference count</dt>
+        <dd>Raftery et&nbsp;al. 2021</dd>
+      </div>
+      <div>
+        <dt>Phases</dt>
+        <dd>Six, gated</dd>
+      </div>
+      <div>
+        <dt>Long pole</dt>
+        <dd>Ballot collection</dd>
+      </div>
+    </dl>
+  </header>
+
+  <section>
+    <h2>What already exists</h2>
+    <div class="built">
+      <p class="section-note">
+        The count itself is done and tested. Everything below builds around it,
+        not on top of a rewrite.
+      </p>
+      <ul>
+        <li>
+          <strong>A count that matches the published reference.</strong> 28
+          regression tests reproduce the worked examples from Raftery,
+          Ševčíková &amp; Silverman (2021) number-for-number — quota sequences,
+          transfers, tie-break labels, and the reserved-seats example.
+        </li>
+        <li>
+          <strong>Reserved seats for any number of disjoint groups</strong>, as
+          minimums rather than quotas. The reference package implements one
+          group and leaves the extension undone.
+        </li>
+        <li>
+          <strong>Tie-breaking with a seed fixed in advance</strong> — forwards
+          or backwards, then the Ordered method, then a seeded draw. Also an
+          Ordered-only mode.
+        </li>
+        <li>
+          <strong>A simulator</strong> with bloc loyalty, candidate appeal,
+          ranking depth, and self-voting electorates.
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>The plan</h2>
+    <p class="section-note">
+      Each phase ends at a gate — a thing that must be demonstrably true before
+      the next phase is worth starting. Phases 1 and 2 are engine work and can
+      run alongside the interface work in phase 4; phase 3 must land before any
+      real ballot is cast.
+    </p>
+
+    <div class="phases">
+      <!-- 1 -->
+      <article class="phase">
+        <div class="rail">
+          <div class="ordinal">01</div>
+          <div class="track">Engine<br />Trust</div>
+        </div>
+        <div class="body">
+          <h3>Make the count defensible</h3>
+          <p class="purpose">
+            Right now the count is verified against a paper. Before a real
+            result depends on it, it should be verified against a second
+            implementation and against its own invariants.
+          </p>
+          <ul class="work">
+            <li>
+              <b>Differential testing against the R <code>vote</code> package.</b>
+              <span>
+                Generate thousands of random ballot matrices, run both
+                implementations, assert identical output. The single highest-value
+                correctness lever available. R is not installed yet, so this
+                needs environment setup first.
+              </span>
+            </li>
+            <li>
+              <b>Property-based tests.</b>
+              <span>
+                Assert the invariants on random inputs: every seat filled, every
+                floor met, no candidate elected twice, quota never rises, ballot
+                weight conserved, count always terminates.
+              </span>
+            </li>
+            <li>
+              <b>Ballot validation and repair.</b>
+              <span>
+                Reject or correct non-consecutive ranks and duplicates; support
+                partial validity, where a ballot counts up to its first bad
+                preference. Report invalid ballots rather than silently dropping
+                them.
+              </span>
+            </li>
+            <li>
+              <b>Withdrawn candidates.</b>
+              <span>
+                Remove a candidate after nomination and reshuffle preferences.
+                This happens in real elections and there is currently no path
+                for it.
+              </span>
+            </li>
+            <li>
+              <b>A canonical election file.</b>
+              <span>
+                One JSON document holding candidates, groups, floors, seats,
+                rules, the seed commitment, and the ballots. This is the unit of
+                audit and the interchange format — design it here, because
+                phases 3, 4 and 5 all depend on its shape.
+              </span>
+            </li>
+            <li>
+              <b>A headless command-line counter.</b>
+              <span>
+                <code>stv count election.json</code> producing a deterministic
+                report. Needed for offline re-verification in phase 3 and batch
+                runs in phase 5.
+              </span>
+            </li>
+          </ul>
+          <div class="gate">
+            <span class="lbl">Ship gate</span>
+            <p>
+              Two independent implementations agree on ten thousand randomly
+              generated elections, including ones with reserved seats and forced
+              ties.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2 -->
+      <article class="phase">
+        <div class="rail">
+          <div class="ordinal">02</div>
+          <div class="track">Engine<br />Coverage</div>
+        </div>
+        <div class="body">
+          <h3>Close the gaps in the rules it can express</h3>
+          <p class="purpose">
+            The engine handles the common case. These are the rules a real
+            constitution is likely to contain that it cannot currently express.
+          </p>
+          <ul class="work">
+            <li>
+              <b>Overlapping group constraints.</b>
+              <span class="flagline">
+                <span class="flag">Hardest piece</span>
+                A candidate who is both a woman and in a regional bloc, each with
+                its own floor. Per-group counters break down here; feasibility
+                becomes a matching problem over group intersections — whether
+                every floor can still be satisfied simultaneously — checked at
+                each count.
+              </span>
+            </li>
+            <li>
+              <b>Equal rankings.</b>
+              <span>
+                Let a voter rank several candidates equally, splitting the vote
+                between them. With 72 candidates this materially reduces the
+                burden on voters.
+              </span>
+            </li>
+            <li>
+              <b>Weighted ballots.</b>
+              <span>
+                Delegate and branch voting, where one ballot carries more than
+                one vote. Common in federated organisations.
+              </span>
+            </li>
+            <li>
+              <b>Complete ranking of the field.</b>
+              <span>
+                An ordering of the losers as well as the winners, so a seat can
+                be filled when someone declines without re-running the election.
+              </span>
+            </li>
+            <li>
+              <b>Quota variants and conflict-of-interest handling.</b>
+              <span>
+                Hare quota, constant quota, and imputation of preferences a voter
+                is recused from expressing.
+              </span>
+            </li>
+          </ul>
+          <div class="gate">
+            <span class="lbl">Ship gate</span>
+            <p>
+              The engine can express every rule in the reference package, plus
+              multi-group floors, with the phase 1 test suite still green.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3 -->
+      <article class="phase">
+        <div class="rail">
+          <div class="ordinal">03</div>
+          <div class="track">Commit<br />&amp; Verify</div>
+        </div>
+        <div class="body">
+          <h3>Make “declared in advance” provable</h3>
+          <p class="purpose">
+            Today the tie-break rule is fixed before the count, but only the
+            operator knows that. This phase turns a claim into something a
+            sceptical member can check without trusting anyone.
+          </p>
+          <ul class="work">
+            <li>
+              <b>Publish the commitment before the roll opens.</b>
+              <span>
+                A hash of the seed and a salt, together with the full ruleset —
+                seats, floors, tie-break method, quota rule. Store the
+                commitment; keep the seed sealed.
+              </span>
+            </li>
+            <li>
+              <b>Seal the ballots at close, before revealing the seed.</b>
+              <span>
+                Publish a hash of the anonymised ballot set the moment voting
+                closes. Order matters: if the seed were revealed first, ballots
+                could in principle be adjusted to steer a known tie-break.
+              </span>
+            </li>
+            <li>
+              <b>Reveal and let anyone recompute.</b>
+              <span>
+                After the seal, publish the seed and salt. Anyone can confirm the
+                hash matches the commitment made before voting opened.
+              </span>
+            </li>
+            <li>
+              <b>A verification bundle and a <code>verify</code> command.</b>
+              <span>
+                A downloadable file plus a command that re-runs the count offline
+                and diffs against the certified result. The engine is pure, so
+                this is cheap to build and is the payoff for keeping it that way.
+              </span>
+            </li>
+          </ul>
+          <div class="gate">
+            <span class="lbl">Ship gate</span>
+            <p>
+              Someone outside the project reproduces a certified result from the
+              published artifacts alone, using no access to the running system.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 4 -->
+      <article class="phase">
+        <div class="rail">
+          <div class="ordinal">04</div>
+          <div class="track">Ballot<br />Collection</div>
+        </div>
+        <div class="body">
+          <h3>Collect real ballots from real members</h3>
+          <p class="purpose">
+            The largest body of new work, and the phase most likely to decide
+            whether the system is actually adopted.
+            <span class="flag long">Long pole</span>
+          </p>
+          <ul class="work">
+            <li>
+              <b>An election lifecycle that locks.</b>
+              <span>
+                Draft, commitment published, open, closed, counted, certified.
+                Transitions are one-way and the configuration freezes the moment
+                voting opens — otherwise the phase 3 commitment means nothing.
+              </span>
+            </li>
+            <li>
+              <b>Voter roll and single-use tokens.</b>
+              <span>
+                Import members, issue one-time links, enforce one ballot per
+                voter in the database rather than in application code.
+              </span>
+            </li>
+            <li>
+              <b>Ballot secrecy by construction.</b>
+              <span>
+                Mark the token spent and store the ballot unlinked in the same
+                transaction, so no row anywhere ties a member to how they voted.
+              </span>
+            </li>
+            <li>
+              <b>A ranking interface that survives 72 candidates.</b>
+              <span>
+                Search, filter by group, keyboard-first reordering, drag and
+                drop, partial ranking, autosaved drafts, a review screen, and an
+                honest progress signal. This is where adoption is won or lost —
+                a member asked to rank 72 names on a phone will simply not
+                finish.
+              </span>
+            </li>
+            <li>
+              <b>Accessibility as a requirement, not a pass.</b>
+              <span>
+                Keyboard-only ranking and screen-reader support to WCAG 2.1 AA.
+                A members' vote that some members cannot cast is not a members'
+                vote.
+              </span>
+            </li>
+            <li>
+              <b>Administration and a dry run.</b>
+              <span>
+                Setup wizard, candidate import, and a rehearsal count on test
+                ballots before the real election opens.
+              </span>
+            </li>
+          </ul>
+          <div class="gate">
+            <span class="lbl">Ship gate</span>
+            <p>
+              A rehearsal election completed by real members on their own
+              devices, followed by a post-mortem — not a demo run by the people
+              who built it.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 5 -->
+      <article class="phase">
+        <div class="rail">
+          <div class="ordinal">05</div>
+          <div class="track">Result<br />&amp; Analysis</div>
+        </div>
+        <div class="body">
+          <h3>Publish a result people can read</h3>
+          <p class="purpose">
+            A winner list is not a result. The count that produced it is the
+            evidence, and the organisation needs it in a form it can circulate
+            and archive.
+          </p>
+          <ul class="work">
+            <li>
+              <b>An official result report.</b>
+              <span>
+                Full count table, tie log, reserved-seat interventions, and
+                plain-language instructions for verifying it independently.
+                Printable and archivable.
+              </span>
+            </li>
+            <li>
+              <b>The reference paper's diagnostic charts.</b>
+              <span>
+                Vote evolution across counts, and preference heatmaps showing
+                where each candidate's support came from.
+              </span>
+            </li>
+            <li>
+              <b>A sweep runner on the simulator.</b>
+              <span>
+                Vary seed, floors, bloc loyalty and field composition across many
+                runs to answer the two questions that should precede adopting any
+                rule: <em>how often does the floor actually bind</em>, and
+                <em>how often does the draw decide a seat?</em>
+              </span>
+            </li>
+            <li>
+              <b>Data export.</b>
+              <span>
+                Counts and ballots as CSV and JSON, so a scrutineer can analyse
+                the election in tools of their own choosing.
+              </span>
+            </li>
+          </ul>
+          <div class="gate">
+            <span class="lbl">Ship gate</span>
+            <p>
+              A member who was not involved can read the report and explain why a
+              particular candidate won a particular seat.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 6 -->
+      <article class="phase">
+        <div class="rail">
+          <div class="ordinal">06</div>
+          <div class="track">Operations<br />Governance</div>
+        </div>
+        <div class="body">
+          <h3>Run it as an institution, not a script</h3>
+          <p class="purpose">
+            The technical work is necessary but not sufficient. A contested
+            result is settled by procedure, and the procedure has to exist before
+            it is needed.
+          </p>
+          <ul class="work">
+            <li>
+              <b>Roles and an append-only audit log.</b>
+              <span>
+                Administrator, returning officer, and read-only scrutineer, with
+                every administrative action recorded immutably.
+              </span>
+            </li>
+            <li>
+              <b>Backups with a rehearsed restore.</b>
+              <span>
+                An untested backup is not a backup. Restore drills before the
+                first real election, not after the first incident.
+              </span>
+            </li>
+            <li>
+              <b>Security review.</b>
+              <span>
+                Dependency audit, session handling, token entropy, rate limiting.
+                Scoped to internal elections — a binding public election would
+                need considerably more, including an independent penetration test.
+              </span>
+            </li>
+            <li>
+              <b>Written governance.</b>
+              <span>
+                Who certifies a result, how a member challenges one, what happens
+                if a count is disputed, and how long records are kept.
+              </span>
+            </li>
+          </ul>
+          <div class="gate">
+            <span class="lbl">Ship gate</span>
+            <p>
+              The organisation's standing orders reference the system's
+              procedures by name, and the returning officer has run a count
+              unaided.
+            </p>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Risks worth deciding early</h2>
+    <p class="section-note">
+      These are not implementation details. Each is a judgement the organisation
+      has to make, and each is cheaper to settle now than after a contested
+      result.
+    </p>
+    <div class="risks">
+      <div class="risk">
+        <h3>Verifiability and ballot secrecy pull against each other</h3>
+        <p>
+          Independent verification wants the ballots published. But with a small
+          electorate ranking deeply, a ballot is close to a fingerprint — a
+          particular ordering of ten names out of seventy-two is very likely
+          unique, and in a self-voting election a ballot names its own author
+          outright. Publishing ballots for verification can therefore reveal how
+          identifiable people voted. The options are to publish only to appointed
+          scrutineers under undertaking, to publish aggregates plus a commitment
+          instead, or to accept open voting deliberately. Choose before phase 3
+          is built, because the choice shapes what gets stored.
+        </p>
+      </div>
+      <div class="risk">
+        <h3>Ranking seventy-two candidates is the adoption risk</h3>
+        <p>
+          Every other risk here is recoverable; low turnout because the ballot
+          was exhausting is not. Equal rankings from phase 2 and partial ranking
+          from phase 4 are the two mitigations, and both should be tested with
+          real members during the phase 4 rehearsal rather than assumed to work.
+        </p>
+      </div>
+      <div class="risk">
+        <h3>Ties will be common, and the rule must be agreed in advance</h3>
+        <p>
+          The simulations so far produced thirty to forty-four ties in a single
+          election — unavoidable when many candidates attract few or no first
+          preferences. That is normal, but it means the tie-break rule decides
+          real seats. It belongs in the standing orders, agreed before anyone
+          knows who is standing, or every close result invites challenge.
+        </p>
+      </div>
+      <div class="risk">
+        <h3>A reserved-seat floor may do nothing at all</h3>
+        <p>
+          In the 36-seat simulation the 30% floor for women never once bound: the
+          field was evenly split and women won half the seats on votes alone. A
+          floor only bites when the group is a minority of the field or is
+          disadvantaged in transfers. Measure this with the phase 5 sweep runner
+          before writing a specific percentage into the rules, or the rule may be
+          symbolic rather than operative.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sequencing</h2>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Phase</th>
+            <th>Blocks</th>
+            <th>Can run alongside</th>
+            <th>Why the order</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ord">01</span> Trust</td>
+            <td>Everything</td>
+            <td>—</td>
+            <td>
+              The election file format designed here is the input to phases 3, 4
+              and 5. Getting it wrong later is expensive.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="ord">02</span> Coverage</td>
+            <td>Nothing hard</td>
+            <td>04</td>
+            <td>
+              Pure engine work. Equal rankings should land before the phase 4
+              rehearsal, since it changes the ballot interface.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="ord">03</span> Commit</td>
+            <td>First real election</td>
+            <td>04</td>
+            <td>
+              Must exist before any binding ballot is cast — a commitment
+              published retrospectively proves nothing.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="ord">04</span> Ballots</td>
+            <td>05, 06</td>
+            <td>02, 03</td>
+            <td>
+              The long pole. Start the ranking interface early and test it with
+              members while engine work continues in parallel.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="ord">05</span> Reporting</td>
+            <td>Adoption of rules</td>
+            <td>06</td>
+            <td>
+              The sweep runner should inform the floor percentages before they
+              are written into standing orders.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="ord">06</span> Governance</td>
+            <td>First binding use</td>
+            <td>05</td>
+            <td>
+              Procedure has to be in place before the first contested result, not
+              drafted in response to one.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Counting method follows Raftery, A. E., Ševčíková, H. and Silverman, B. W.
+    (2021), <em>The vote Package: Single Transferable Vote and Other Electoral
+    Systems in R</em>, The R Journal 13/2, 673–697. Scope is internal
+    organisational elections; binding public elections carry obligations this
+    plan does not address.
+  </footer>
+</div>

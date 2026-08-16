@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>STV Simulator — reserved seats &amp; ordered tie-breaking</title>
+  </head>
+  <body>
+    <header class="masthead">
+      <h1>STV Simulator</h1>
+      <p>
+        Single Transferable Vote with reserved seats for multiple groups and a
+        tie-breaking rule fixed before the ballots are counted. The count
+        follows Raftery, Ševčíková &amp; Silverman (2021),
+        <em>The vote Package</em>, R Journal 13/2.
+      </p>
+    </header>
+
+    <main class="layout">
+      <aside class="panel" id="config"></aside>
+      <section class="results" id="results"></section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
