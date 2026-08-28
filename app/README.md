@@ -140,6 +140,75 @@ so; when they do not, the card names the seats that turn on the rule.
 Every assumption the reader makes is reported rather than applied silently —
 dropped empty ballots, expanded ballot weights, ignored columns, repeated names.
 
+## Counting from the command line
+
+The browser can count an election, but only for whoever is holding the mouse.
+Publishing a ballot file and its digest is a claim that the result follows from
+them; this is how someone who does not trust the claim checks it, on their own
+machine, without being asked to reproduce a sequence of clicks.
+
+```
+npm run count -- ballots.blt --rules rules.json
+```
+
+Out comes the elected list in the order they were elected, every floor and
+whether it was met, every tie and how it was settled, and the count-by-count
+summary — with the SHA-256 of both input files in the header, so the report
+says what it counted and not merely what it was pointed at. Two people counting
+the same ballots under the same rules get files that differ in no byte.
+
+| | |
+|---|---|
+| `--rules <file>` | The rules, below. Without it the count uses the defaults and the ballot file's own seat count. |
+| `--seats <n>` | Seats to fill, when neither file says. |
+| `--counts` | Every candidate's total at every count, rather than the summary. |
+| `--json` | The whole count as data, for checking it mechanically. |
+| `--out <file>` | Write to a file instead of stdout. |
+
+It exits 0 if the count ran and 1 if it could not, and when it could not it says
+why and counts nothing.
+
+### The rules file
+
+The point of writing the rules down separately is that *which quota, which
+tie-break, which floors, which seed* stops being something the operator
+remembers setting and becomes an artifact — committed before the vote,
+published beside the ballots, handed to anyone who wants to reproduce the
+result. A count is only reproducible if its rules are as public as its ballots.
+
+```json
+{
+  "title": "Council election 2026",
+  "seats": 36,
+  "quota": "droop",
+  "quotaDeclines": true,
+  "tieBreak": "ordered",
+  "seed": 1234,
+  "countPartialBallots": true,
+  "withdrawn": ["C41"],
+  "reserved": [
+    { "name": "Women", "seats": 11, "candidates": ["C08", "C09"] },
+    { "name": "Ethnicity C", "seats": 2, "candidates": ["C06", "C07"] }
+  ]
+}
+```
+
+Reading it is deliberately strict. Every default is a decision someone might
+contest, so a misspelt key is an error rather than a silent fall-back to the
+default — `"tiebreak"` for `"tieBreak"` stops the count instead of quietly
+counting under a rule nobody chose. A candidate name that matches nothing on the
+ballots is an error too, since a floor that stopped applying because of a typo
+would change the result without telling anyone. If the rules and the ballot file
+disagree about the seat count, it refuses both: one of the two documents is
+wrong, and choosing which would decide the election.
+
+Omitting `seed` is allowed but warned about — if a tie reaches the random draw
+the result is not reproducible, and the seed has to be fixed before voting
+opens rather than after the tie appears.
+
+A worked pair is in [`test/fixtures/`](test/fixtures/): 72 candidates, 400
+ballots, six reserved categories.
+
 ## Configuring an election
 
 Every number is entered by hand, and nothing you type moves anything else:
@@ -327,9 +396,15 @@ src/stv/          the count — engine only, no DOM
   tiebreak.ts       the forwards/backwards → Ordered → draw cascade
   stv.ts            Algorithm 1 + generalized reserved seats
 src/sim/          synthetic electorate generation
-src/config/       config state, auto-reconciliation and validation
-  model.ts          keeps groups summing to the field size, clamps floors
+src/config/       config state and validation
+  model.ts          plain setters; nothing you type moves anything else
   validate.ts       blocking errors and non-blocking warnings
+src/import/       reading ballots and reserved-seat plans cast elsewhere
+src/feasibility/  whether a set of floors can be met at all
+src/cli/          the rules file and the written report — no I/O
+  rules.ts          strict reader for rules.json
+  report.ts         the count as diffable text, or as JSON
+tools/stv.ts      the command-line shell: arguments in, files read, text out
 src/ui/           rendering
   config.ts         the settings panel, built once and mutated in place
   results.ts        outcome, tie log, count table

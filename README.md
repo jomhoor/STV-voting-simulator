@@ -7,7 +7,7 @@ tie-breaking rule fixed before the ballots are counted.
 
 | Path | What it is |
 |---|---|
-| [`app/`](app/) | The simulator — TypeScript STV engine, ballot generator, ballot-file readers, a reserved-seat feasibility checker, and browser UI. Start here. |
+| [`app/`](app/) | The simulator — TypeScript STV engine, ballot generator, ballot-file readers, a reserved-seat feasibility checker, a command-line counter, and browser UI. Start here. |
 | [`docs/`](docs/) | The reference paper and the project roadmap. |
 | [`vote/`](vote/) | The installed R `vote` package, kept as the reference implementation. |
 
@@ -19,6 +19,16 @@ npm install
 npm run dev       # http://localhost:5173
 npm test          # regression tests against the reference paper, plus import, withdrawal and config tests
 ```
+
+To count an election without a browser — which is how a published result gets
+checked by someone who does not trust the person who published it:
+
+```bash
+npm run count -- ballots.blt --rules rules.json
+```
+
+The report carries the SHA-256 of both input files, and two people counting the
+same ballots under the same rules get output that differs in no byte.
 
 See [`app/README.md`](app/README.md) for what to try first, the algorithm's
 provenance, and the assumptions the simulation makes.

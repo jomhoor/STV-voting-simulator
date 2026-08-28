@@ -1,0 +1,22 @@
+{
+  "title": "Synthetic test election",
+  "seats": 36,
+  "quota": "droop",
+  "quotaDeclines": true,
+  "tieBreak": "ordered",
+  "seed": 1234,
+  "countPartialBallots": true,
+  "withdrawn": [],
+  "reserved": [
+    {
+      "name": "Women",
+      "seats": 11,
+      "candidates": ["C08","C09","C10","C11","C12","C13","C14","C15","C16","C17","C18","C19","C20","C21","C22","C23","C24","C25","C26"]
+    },
+    { "name": "Ethnicity A", "seats": 2, "candidates": ["C01","C02","C03","C27","C28","C29","C30","C31"] },
+    { "name": "Ethnicity B", "seats": 2, "candidates": ["C04","C05","C32","C33","C34","C35"] },
+    { "name": "Ethnicity C", "seats": 2, "candidates": ["C06","C07"] },
+    { "name": "Orientation X", "seats": 2, "candidates": ["C36","C37","C38","C39","C40","C41"] },
+    { "name": "Orientation Y", "seats": 1, "candidates": ["C42"] }
+  ]
+}

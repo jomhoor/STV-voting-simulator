@@ -58,10 +58,13 @@ export function checkImport(input: ImportCheck): ImportIssues {
     warnings.push(...plan.warnings);
 
     // A floor can only be filled by candidates who are still standing, so a
-    // withdrawal can make a previously satisfiable plan impossible.
+    // withdrawal can make a previously satisfiable plan impossible. Only that
+    // case is reported here: a floor larger than the group has ever been was
+    // already caught when the plan was read, and saying it twice in slightly
+    // different words reads like two separate problems.
     for (const g of plan.groups) {
       const left = g.members.filter((c) => !withdrawn.includes(c)).length;
-      if (g.minSeats > left) {
+      if (g.minSeats > left && g.minSeats <= g.members.length) {
         errors.push(
           `${g.name} reserves ${g.minSeats} seats but only ${left} of its candidates are still standing.`
         );
