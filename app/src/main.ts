@@ -5,16 +5,22 @@ import { generateElectorate } from "./sim/generate";
 import type { Electorate, SimConfig } from "./sim/generate";
 import { stv } from "./stv/stv";
 import { mountConfigPanel } from "./ui/config";
+import {
+  feasibilityCard,
+  initialFeasibilityState,
+  mountFeasibilityPanel,
+} from "./ui/feasibility";
 import { mountImportPanel, initialImportState } from "./ui/import";
 import type { ImportRun } from "./ui/import";
 import { mountReleaseCard } from "./ui/release";
 import { renderError, renderResults } from "./ui/results";
 import { sweepCard } from "./ui/sweep";
 
-type Mode = "simulate" | "import";
+type Mode = "simulate" | "import" | "feasibility";
 
 const state = initialState();
 const importState = initialImportState();
+const feasibilityState = initialFeasibilityState();
 
 const configEl = document.getElementById("config") as HTMLElement;
 const resultsEl = document.getElementById("results") as HTMLElement;
@@ -149,6 +155,15 @@ function runImport(run: ImportRun | null): void {
   }
 }
 
+/* -------------------------------------------------------------- feasibility */
+
+function runFeasibility(
+  report: Parameters<typeof feasibilityCard>[0],
+  issues: string[]
+): void {
+  resultsEl.innerHTML = feasibilityCard(report, issues);
+}
+
 /* ------------------------------------------------------------------- modes */
 
 let mode: Mode = "simulate";
@@ -159,6 +174,7 @@ function mount(): void {
       [
         ["simulate", "Simulated ballots"],
         ["import", "Ballots cast"],
+        ["feasibility", "Feasibility"],
       ] as [Mode, string][]
     ).map(([id, label]) => {
       const btn = document.createElement("button");
@@ -177,9 +193,12 @@ function mount(): void {
   if (mode === "simulate") {
     mountConfigPanel(panelEl, state, runSimulation);
     runSimulation();
-  } else {
+  } else if (mode === "import") {
     resultsEl.replaceChildren();
     mountImportPanel(panelEl, importState, runImport);
+  } else {
+    resultsEl.replaceChildren();
+    mountFeasibilityPanel(panelEl, feasibilityState, runFeasibility);
   }
 }
 

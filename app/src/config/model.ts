@@ -1,3 +1,4 @@
+import { seatsFromPercent } from "../seats";
 import { defaultConfig } from "../sim/generate";
 import type { GroupSpec, SimConfig } from "../sim/generate";
 
@@ -66,7 +67,7 @@ export function setReservedPercent(
   percent: number
 ): void {
   const pct = clamp(Number.isFinite(percent) ? percent : 0, 0, 100);
-  setReservedSeats(state, index, Math.ceil((pct / 100) * state.seats));
+  setReservedSeats(state, index, seatsFromPercent(pct, state.seats).seats);
 }
 
 /**

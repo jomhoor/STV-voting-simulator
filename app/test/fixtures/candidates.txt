@@ -1,0 +1,73 @@
+# 72 candidates, 36 seats. Synthetic; no relation to any real list.
+C01: woman, ethnicity-A
+C02: woman, ethnicity-A
+C03: woman, ethnicity-A, orientation-X
+C04: woman, ethnicity-B
+C05: woman, ethnicity-B
+C06: woman, ethnicity-C, orientation-Y
+C07: woman, ethnicity-C, orientation-Y
+C08: woman
+C09: woman
+C10: woman
+C11: woman
+C12: woman
+C13: woman
+C14: woman
+C15: woman
+C16: woman
+C17: woman
+C18: woman
+C19: woman
+C20: woman
+C21: woman
+C22: woman
+C23: woman
+C24: woman
+C25: woman
+C26: woman
+C27: man, ethnicity-A
+C28: man, ethnicity-A
+C29: man, ethnicity-A
+C30: man, ethnicity-A
+C31: man, ethnicity-A
+C32: man, ethnicity-B
+C33: man, ethnicity-B
+C34: man, ethnicity-B
+C35: man, ethnicity-B
+C36: man, orientation-X
+C37: man, orientation-X
+C38: man, orientation-X
+C39: man, orientation-X
+C40: man, orientation-X
+C41: man, orientation-X
+C42: man, orientation-Y
+C43: man
+C44: man
+C45: man
+C46: man
+C47: man
+C48: man
+C49: man
+C50: man
+C51: man
+C52: man
+C53: man
+C54: man
+C55: man
+C56: man
+C57: man
+C58: man
+C59: man
+C60: man
+C61: man
+C62: man
+C63: man
+C64: man
+C65: man
+C66: man
+C67: man
+C68: man
+C69: man
+C70: man
+C71: man
+C72: man

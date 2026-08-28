@@ -49,6 +49,55 @@ change anything. From there:
 - **Confirm the count.** *Count by count* shows every quota, transfer, election
   and elimination, so any result on screen can be traced by hand.
 
+## Checking whether the rules are possible
+
+The **Feasibility** tab answers one question before anyone votes: *can these
+reserved-seat floors actually be met by the people standing?* It needs no
+ballots. Describe who is standing and what the rules propose:
+
+```
+C01: woman, ethnicity-A          seats: 36
+C02: woman, ethnicity-C          woman: 30%
+C03: man, orientation-Y          ethnicity-C: 2
+```
+
+Two things are checked, and only the first is arithmetic. The floors have to fit
+in the chamber — and the report says how many seats are left genuinely open, or
+warns when the answer is none.
+
+The second check is the reason the tab exists. Because the count needs disjoint
+groups, each candidate fills at most one reserved seat, which makes feasibility
+a matching problem. Two categories can each look satisfiable and be jointly
+impossible because they draw on the same few people:
+
+```
+Per-category:  ethnicity-C — floor 2, 2 eligible  → fine
+               orientation-Y — floor 2, 3 eligible → fine
+               4 of 36 seats → fits
+
+Assignment:    {ethnicity-C, orientation-Y} need 4 seats between them,
+               but only 3 candidates qualify for any of them
+```
+
+Every check you can do by eye passes; no valid assignment exists. The report
+names the offending pair and says how far a floor has to come down, because
+"lower a floor" is not advice until you know which one.
+
+When it *is* feasible the report hands back the **declaration list** — the one
+category each candidate should declare, published with the candidate list before
+ballots open. That is not a by-product; it is the artefact the disjointness rule
+requires, and nothing else produces it.
+
+Each category also shows its **headroom**: the largest floor it could carry with
+the others left alone. Where headroom equals the floor, that constraint binds —
+it is the one that fails first if somebody withdraws.
+
+A floor written as a percentage is converted to the whole number the count will
+use, and the report says which. This is not cosmetic: the obvious expression
+`Math.ceil((pct / 100) * seats)` reserves an extra seat in forty cases below 300
+seats — `7%` of `100` gives 8 — because the product lands a hair above the
+integer. See [`src/seats.ts`](src/seats.ts).
+
 ## Counting ballots cast elsewhere
 
 The **Ballots cast** tab counts real ballots instead of generated ones. Paste

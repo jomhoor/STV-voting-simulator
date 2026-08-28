@@ -783,3 +783,29 @@ pre.release {
   font-weight: 400;
   color: var(--muted);
 }
+
+/* --- feasibility -------------------------------------------------------- */
+.violation {
+  background: var(--eliminated-soft);
+  border-left: 3px solid var(--eliminated);
+  padding: 0.7rem 0.9rem;
+  border-radius: 0 6px 6px 0;
+  margin-bottom: 0.9rem;
+}
+.violation .label {
+  margin: 0 0 0.4rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--eliminated);
+}
+.violation p {
+  margin: 0 0 0.4rem;
+  font-size: 0.88rem;
+}
+.violation p:last-child {
+  margin-bottom: 0;
+}
+button.mode {
+  padding: 0.4rem 0.4rem;
+}
