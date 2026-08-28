@@ -103,12 +103,29 @@ function outcomeCard(
           ? `<div><dt>Rejected</dt><dd style="color:var(--eliminated)">${result.invalidBallots.length}</dd></div>`
           : ""
       }
-      <div><dt>Candidates</dt><dd>${result.candidates.length}</dd></div>
+      <div><dt>Candidates</dt><dd>${
+        result.withdrawn.length
+          ? `${result.candidates.length - result.withdrawn.length} <span class="of">of ${result.candidates.length}</span>`
+          : result.candidates.length
+      }</dd></div>
       <div><dt>Seats</dt><dd>${config.seats}</dd></div>
       <div><dt>Counts</dt><dd>${result.counts.length}</dd></div>
       <div><dt>Opening quota</dt><dd>${fmt(result.quotaAtStart, 2)}</dd></div>
       <div><dt>Ties broken</dt><dd>${result.ties.length}</dd></div>
     </dl>
+    ${
+      result.withdrawn.length
+        ? `<p class="note warning">Withdrawn before the count: ${result.withdrawn
+            .map((c) => esc(result.candidates[c]))
+            .join(
+              ", "
+            )}. Their preferences were struck from every ballot and the ones behind them closed up.${
+            result.emptiedByWithdrawal
+              ? ` ${result.emptiedByWithdrawal} ballots were left ranking nobody.`
+              : ""
+          }</p>`
+        : ""
+    }
     <p class="lede">Elected, in the order the seats were filled.</p>
     <ul class="winners">${winners}</ul>
     <h2 style="margin-top:1.2rem">Reserved seats</h2>

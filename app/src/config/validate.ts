@@ -2,7 +2,9 @@ import type { AppState } from "./model";
 import {
   allocatedCandidates,
   effectiveVoters,
+  sharesInUse,
   totalReserved,
+  totalVoterSharePercent,
 } from "./model";
 
 export interface Issue {
@@ -35,6 +37,17 @@ export function validate(state: AppState): Issue[] {
       level: "error",
       field: "total",
       message: "No candidates are standing.",
+    });
+  }
+
+  if (total !== state.totalCandidates) {
+    const diff = total - state.totalCandidates;
+    issues.push({
+      level: "error",
+      field: "total",
+      message: `The groups add up to ${total}, not the ${state.totalCandidates} candidates declared — ${
+        diff > 0 ? `${diff} too many` : `${-diff} short`
+      }.`,
     });
   }
 
@@ -79,17 +92,23 @@ export function validate(state: AppState): Issue[] {
     });
   }
 
-  // --- warnings -----------------------------------------------------------
-  if (!state.selfVoting) {
-    const shareTotal = state.groups.reduce((s, g) => s + g.voterShare, 0);
-    if (shareTotal <= 0) {
+  // Declaring the shares is optional, but a half-declared split is not: if the
+  // percentages are being given at all they have to describe a whole
+  // electorate, or the numbers on screen are not the ones being simulated.
+  if (sharesInUse(state) && state.groups.length > 0) {
+    const share = totalVoterSharePercent(state);
+    if (Math.abs(share - 100) > 0.5) {
       issues.push({
-        level: "warning",
-        message:
-          "Every group has a zero share of the electorate, so voters are spread evenly across the groups.",
+        level: "error",
+        field: "shares",
+        message: `The shares of the electorate add up to ${Math.round(
+          share
+        )}%, not 100%. Correct them, or turn the shares off to spread voters evenly.`,
       });
     }
   }
+
+  // --- warnings -----------------------------------------------------------
 
   state.groups.forEach((g, i) => {
     if (g.candidates === 0) {
@@ -142,3 +161,15 @@ export const hasErrors = (issues: Issue[]) =>
 
 export const issuesFor = (issues: Issue[], field: string) =>
   issues.filter((i) => i.field === field);
+
+/**
+ * The fields an error names, which are the ones the panel marks in red.
+ *
+ * Kept here rather than in the panel so that what counts as a wrong number is
+ * decided once, in the module that decides everything else about validity, and
+ * can be checked without a browser.
+ */
+export const invalidFields = (issues: Issue[]): Set<string> =>
+  new Set(
+    issues.filter((i) => i.level === "error" && i.field).map((i) => i.field!)
+  );

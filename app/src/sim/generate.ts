@@ -33,6 +33,12 @@ export interface SimConfig {
   /** How many candidates each voter ranks. */
   rankingDepth: number;
   /**
+   * Ignore the declared `voterShare` of each group and spread the electorate
+   * evenly across them. Declaring shares is optional: an organisation that does
+   * not know its own composition should say so rather than invent numbers.
+   */
+  equalVoterShares?: boolean;
+  /**
    * When true the candidates *are* the electorate: there is one voter per
    * candidate, each ranks themselves first, then the rest. `voters` and the
    * per-group `voterShare` are ignored, since both follow from the candidates.
@@ -101,7 +107,9 @@ export function generateElectorate(config: SimConfig): Electorate {
     // Assign voters to groups in proportion to the declared shares. With no
     // shares declared at all, spread them evenly rather than dumping the whole
     // electorate into whichever group the search happens to end on.
-    const declared = config.groups.map((g) => Math.max(0, g.voterShare));
+    const declared = config.equalVoterShares
+      ? config.groups.map(() => 0)
+      : config.groups.map((g) => Math.max(0, g.voterShare));
     const declaredTotal = declared.reduce((s, v) => s + v, 0);
     const shares = declaredTotal > 0 ? declared : declared.map(() => 1);
     const shareTotal = declaredTotal > 0 ? declaredTotal : shares.length;

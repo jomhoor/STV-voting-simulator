@@ -35,14 +35,26 @@ export function stv(
     ties: tieMethod = "f",
     constantQuota = false,
     quotaHare = false,
+    withdrawn: withdrawnInput = [],
     groups = [],
     seed = 1234,
     invalidPartial = false,
     referenceGroupShortcut = false,
   } = options;
 
-  if (nseats < 1 || nseats > M) {
-    throw new Error(`nseats must be between 1 and ${M}, got ${nseats}`);
+  const withdrawn = [...new Set(withdrawnInput)].sort((a, b) => a - b);
+  for (const c of withdrawn) {
+    if (!Number.isInteger(c) || c < 0 || c >= M) {
+      throw new Error(`Withdrawn candidate index ${c} is out of range.`);
+    }
+  }
+  const standing = M - withdrawn.length;
+  if (nseats < 1 || nseats > standing) {
+    throw new Error(
+      withdrawn.length
+        ? `nseats must be between 1 and ${standing} once ${withdrawn.length} withdrawn candidates are removed, got ${nseats}`
+        : `nseats must be between 1 and ${M}, got ${nseats}`
+    );
   }
   assertDisjoint(groups, M);
   const totalReserved = groups.reduce((s, g) => s + g.minSeats, 0);
@@ -51,10 +63,17 @@ export function stv(
       `Reserved seats (${totalReserved}) exceed available seats (${nseats}).`
     );
   }
+  const isWithdrawn = new Set(withdrawn);
+  const standingIn = (g: Group) =>
+    g.members.filter((c) => !isWithdrawn.has(c)).length;
   for (const g of groups) {
-    if (g.minSeats > g.members.length) {
+    if (g.minSeats > standingIn(g)) {
       throw new Error(
-        `Group "${g.name}" reserves ${g.minSeats} seats but has only ${g.members.length} candidates.`
+        isWithdrawn.size
+          ? `Group "${g.name}" reserves ${g.minSeats} seats but has only ${standingIn(
+              g
+            )} candidates still standing.`
+          : `Group "${g.name}" reserves ${g.minSeats} seats but has only ${g.members.length} candidates.`
       );
     }
   }
@@ -73,13 +92,39 @@ export function stv(
     );
   }
 
+  // A withdrawal happens before the count, not during it: strike the candidate
+  // from every ballot and close the ranks up behind them, so the ballot reads
+  // as though they had never stood. Everything downstream — the quota, the
+  // Ordered ranking, the transfers — is then derived from what voters actually
+  // still have a say over.
+  let emptiedByWithdrawal = 0;
+  if (withdrawn.length) {
+    for (const row of ballots) {
+      const had = row.some((r) => r > 0);
+      for (const c of withdrawn) {
+        const rank = row[c];
+        if (rank === 0) continue;
+        for (let j = 0; j < M; j++) if (row[j] > rank) row[j]--;
+        row[c] = 0;
+      }
+      if (had && !row.some((r) => r > 0)) emptiedByWithdrawal++;
+    }
+    if (emptiedByWithdrawal === ballots.length) {
+      throw new Error(
+        "Every ballot ranked only withdrawn candidates; there is nothing left to count."
+      );
+    }
+  }
+
   // The Ordered tie-break ranking is derived from the ballots once, up front.
   const ordered = orderedTiebreak(ballots, M, seed);
 
   // --- mutable count state -------------------------------------------------
   const Y = ballots.map((row) => row.slice()); // remaining preferences
   const w = new Array<number>(ballots.length).fill(1); // ballot weights
-  const hopeful = new Set<number>(Array.from({ length: M }, (_, i) => i));
+  const hopeful = new Set<number>(
+    Array.from({ length: M }, (_, i) => i).filter((i) => !isWithdrawn.has(i))
+  );
   const elected: number[] = [];
   const eliminated: number[] = [];
   const counts: CountRow[] = [];
@@ -87,7 +132,7 @@ export function stv(
   const constraints: ConstraintEvent[] = [];
 
   const electedInGroup = new Array<number>(groups.length).fill(0);
-  const hopefulInGroup = groups.map((g) => g.members.length);
+  const hopefulInGroup = groups.map(standingIn);
 
   let seatsLeft = nseats;
   let quotaAtStart = 0;
@@ -400,6 +445,8 @@ export function stv(
     candidates,
     elected,
     eliminated,
+    withdrawn,
+    emptiedByWithdrawal,
     counts,
     ties: tieEvents,
     constraints,

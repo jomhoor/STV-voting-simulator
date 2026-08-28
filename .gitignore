@@ -9,3 +9,6 @@ app/tools/difftest/reference.txt
 
 # Internal, not for publication
 docs/internal/
+
+# Local Claude Code settings
+.claude/

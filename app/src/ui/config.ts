@@ -1,6 +1,7 @@
 import type { AppState } from "../config/model";
 import {
   addGroup,
+  allocatedCandidates,
   effectiveVoters,
   initialState,
   removeGroup,
@@ -11,9 +12,13 @@ import {
   setReservedSeats,
   setSeats,
   setTotalCandidates,
+  setVoterSharePercent,
+  sharesInUse,
   totalReserved,
+  totalVoterSharePercent,
+  voterSharePercent,
 } from "../config/model";
-import { hasErrors, issuesFor, validate } from "../config/validate";
+import { hasErrors, invalidFields, issuesFor, validate } from "../config/validate";
 
 /** Mid-tone hues that stay legible on both a light and a dark ground. */
 const GROUP_COLORS = [
@@ -85,6 +90,7 @@ export function mountConfigPanel(
     seatMeter: HTMLElement;
     seatNote: HTMLElement;
     issueBox: HTMLElement;
+    shareNote: HTMLElement;
     runButton: HTMLButtonElement;
     voters: HTMLInputElement;
     seats: HTMLInputElement;
@@ -96,8 +102,7 @@ export function mountConfigPanel(
       reserved: HTMLInputElement;
       percent: HTMLInputElement;
       share: HTMLInputElement;
-      shareValue: HTMLElement;
-      shareLabel: HTMLElement;
+      shareRow: HTMLElement;
       notes: HTMLElement;
     }[];
   } = {
@@ -107,6 +112,7 @@ export function mountConfigPanel(
     seatMeter: h("div", { class: "meter" }),
     seatNote: h("p", { class: "hint" }),
     issueBox: h("div", { class: "issues" }),
+    shareNote: h("p", { class: "hint" }),
     runButton: h("button", { class: "primary", type: "button" }, ["Run the election"]),
     voters: numberInput({ min: 1, max: 20000 }),
     seats: numberInput({ min: 1, max: 500 }),
@@ -126,12 +132,26 @@ export function mountConfigPanel(
 
     const issues = validate(state);
     const reserved = totalReserved(state);
+    const standing = allocatedCandidates(state);
+    const shares = sharesInUse(state);
+
+    /** Ring the field in red while an error names it. */
+    const wrong = invalidFields(issues);
+    const flag = (input: HTMLElement, field: string) => {
+      const bad = wrong.has(field);
+      input.classList.toggle("invalid", bad);
+      if (bad) input.setAttribute("aria-invalid", "true");
+      else input.removeAttribute("aria-invalid");
+    };
 
     // --- election fields --------------------------------------------------
     setValue(refs.voters, String(effectiveVoters(state)));
     setValue(refs.seats, String(state.seats));
     setValue(refs.total, String(state.totalCandidates));
     refs.voters.disabled = state.selfVoting === true;
+    flag(refs.seats, "seats");
+    flag(refs.total, "total");
+    flag(refs.voters, "voters");
     refs.votersLabel.textContent = state.selfVoting
       ? "Voters (= candidates)"
       : "Voters";
@@ -145,9 +165,15 @@ export function mountConfigPanel(
         })
       )
     );
-    refs.candidateNote.textContent = state.groups
-      .map((g) => `${g.name} ${g.candidates}`)
-      .join(" · ");
+    const split = state.groups.map((g) => `${g.name} ${g.candidates}`).join(" · ");
+    refs.candidateNote.textContent =
+      standing === state.totalCandidates
+        ? `${split} = ${standing}`
+        : `${split} = ${standing}, but ${state.totalCandidates} declared.`;
+    refs.candidateNote.classList.toggle(
+      "mismatch",
+      standing !== state.totalCandidates
+    );
 
     // --- reserved seats ---------------------------------------------------
     const free = Math.max(0, state.seats - reserved);
@@ -173,14 +199,13 @@ export function mountConfigPanel(
       setValue(r.candidates, String(g.candidates));
       setValue(r.reserved, String(g.minSeats));
       setValue(r.percent, String(Math.round(reservedPercent(state, g))));
-      setValue(r.share, String(g.voterShare));
+      setValue(r.share, String(Math.round(voterSharePercent(g))));
+      r.shareRow.hidden = !shares;
+      flag(r.share, "shares");
 
-      const shareTotal = state.groups.reduce((s, x) => s + x.voterShare, 0);
-      r.shareValue.textContent = state.selfVoting
-        ? "follows candidates"
-        : `${Math.round((g.voterShare / (shareTotal || 1)) * 100)}%`;
-      r.share.disabled = state.selfVoting === true;
-      r.shareLabel.classList.toggle("muted", state.selfVoting === true);
+      flag(r.candidates, `group:${i}:candidates`);
+      flag(r.reserved, `group:${i}:reserved`);
+      flag(r.name, `group:${i}:name`);
 
       const mine = [
         ...issuesFor(issues, `group:${i}:reserved`),
@@ -193,6 +218,15 @@ export function mountConfigPanel(
         )
       );
     });
+
+    // --- how the electorate is split --------------------------------------
+    sharesOn.checked = shares;
+    sharesOn.disabled = state.selfVoting === true;
+    refs.shareNote.textContent = state.selfVoting
+      ? "The candidates are the electorate, so each group's share follows its candidate count."
+      : shares
+        ? `Declared: ${Math.round(totalVoterSharePercent(state))}% of 100%.`
+        : "Voters are spread evenly across the groups.";
 
     // --- validation summary ----------------------------------------------
     const general = issues.filter((i) => !i.field);
@@ -241,6 +275,14 @@ export function mountConfigPanel(
     changed();
   });
 
+  // Declaring the split is optional. An organisation that does not know its own
+  // composition is better served spreading voters evenly than inventing shares.
+  const sharesOn = h("input", { type: "checkbox" }) as HTMLInputElement;
+  sharesOn.addEventListener("change", () => {
+    state.equalVoterShares = !sharesOn.checked;
+    changed();
+  });
+
   const selfVoting = h("input", { type: "checkbox" }) as HTMLInputElement;
   selfVoting.checked = state.selfVoting === true;
   selfVoting.addEventListener("change", () => {
@@ -261,6 +303,11 @@ export function mountConfigPanel(
         text: "Candidates are the electorate",
       }),
     ]),
+    h("label", { class: "check" }, [
+      sharesOn,
+      h("span", { text: "Declare each group's share of the electorate" }),
+    ]),
+    refs.shareNote,
     h("p", {
       class: "hint",
       text: "Each candidate ranks themselves first, then everyone else. First preferences then carry no information, so second preferences decide the count.",
@@ -269,7 +316,7 @@ export function mountConfigPanel(
     refs.candidateNote,
     h("p", {
       class: "hint",
-      text: "The field size is held fixed: change one group's candidates and the others re-split the remainder between them.",
+      text: "Every number here is entered by hand — changing one never moves another. The groups have to add up to the declared field size, and the fields that don't are marked in red.",
     }),
   ]);
 
@@ -284,14 +331,8 @@ export function mountConfigPanel(
       const candidates = numberInput({ min: 0, max: 500 }) as HTMLInputElement;
       const reserved = numberInput({ min: 0, max: 500 }) as HTMLInputElement;
       const percent = numberInput({ min: 0, max: 100, step: 1 }) as HTMLInputElement;
-      const share = h("input", {
-        type: "range",
-        min: 0,
-        max: 1,
-        step: 0.05,
-      }) as HTMLInputElement;
-      const shareValue = h("span", { class: "value" });
-      const shareLabel = h("span", { class: "lbl" }, ["Share of electorate"]);
+      const share = numberInput({ min: 0, max: 100, step: 1 }) as HTMLInputElement;
+      const shareRow = field("Share of electorate (%)", share);
       const notes = h("div", { class: "group-notes" });
 
       name.addEventListener("input", () => {
@@ -305,9 +346,7 @@ export function mountConfigPanel(
       });
       reserved.addEventListener("input", () => {
         if (reserved.value === "") return;
-        const applied = setReservedSeats(state, i, Number(reserved.value));
-        // Show the clamp immediately rather than letting the field lie.
-        if (applied !== Number(reserved.value)) reserved.value = String(applied);
+        setReservedSeats(state, i, Number(reserved.value));
         changed();
       });
       percent.addEventListener("input", () => {
@@ -316,7 +355,8 @@ export function mountConfigPanel(
         changed();
       });
       share.addEventListener("input", () => {
-        state.groups[i].voterShare = Number(share.value);
+        if (share.value === "") return;
+        setVoterSharePercent(state, i, Number(share.value));
         changed();
       });
 
@@ -347,10 +387,7 @@ export function mountConfigPanel(
             field("Reserved", reserved),
             field("%", percent),
           ]),
-          h("label", {}, [
-            h("span", { class: "row" }, [shareLabel, shareValue]),
-            share,
-          ]),
+          shareRow,
           notes,
         ])
       );
@@ -361,8 +398,7 @@ export function mountConfigPanel(
         reserved,
         percent,
         share,
-        shareValue,
-        shareLabel,
+        shareRow,
         notes,
       });
     });
@@ -504,6 +540,7 @@ export function mountConfigPanel(
     tieSeed.value = String(state.tieSeed);
     tieMethod.value = state.tieMethod;
     selfVoting.checked = state.selfVoting === true;
+    sharesOn.checked = sharesInUse(state);
     stale = false;
     onRun();
     sync();
@@ -516,7 +553,7 @@ export function mountConfigPanel(
       refs.seatNote,
       h("p", {
         class: "hint",
-        text: "Reserved seats are a floor, not a cap: a group that earns more keeps them. Set each floor as a seat count or as a percentage — the two stay in step.",
+        text: "Reserved seats are a floor, not a cap: a group that earns more keeps them. Within one group the seat count and the percentage stay in step; nothing else moves.",
       }),
     ]),
     refs.groupsBox,

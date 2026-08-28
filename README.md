@@ -7,7 +7,7 @@ tie-breaking rule fixed before the ballots are counted.
 
 | Path | What it is |
 |---|---|
-| [`app/`](app/) | The simulator — TypeScript STV engine, ballot generator, and browser UI. Start here. |
+| [`app/`](app/) | The simulator — TypeScript STV engine, ballot generator, ballot-file readers, and browser UI. Start here. |
 | [`docs/`](docs/) | The reference paper and the project roadmap. |
 | [`vote/`](vote/) | The installed R `vote` package, kept as the reference implementation. |
 
@@ -17,7 +17,7 @@ tie-breaking rule fixed before the ballots are counted.
 cd app
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 28 regression tests against the reference paper
+npm test          # regression tests against the reference paper, plus import, withdrawal and config tests
 
 ```
 
@@ -26,7 +26,7 @@ provenance, and the assumptions the simulation makes.
 
 ## Documents
 
-- **[`docs/exp.md`](docs/exp.md)** — (in Persian) four experiments on the
+- **[`docs/exp.md`](docs/exp.md)** — (in Persian) five experiments on the
   simulator: forwards-then-ordered versus ordered-only tie-breaking, whether the
   random draws touch the result, and how bloc loyalty interacts with
   reserved-seat floors. Every number is produced by

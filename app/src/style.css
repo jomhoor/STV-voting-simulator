@@ -175,6 +175,22 @@ select:focus {
   outline-offset: 1px;
 }
 
+/* A number that does not add up stays visible as wrong rather than being
+   silently corrected, so the field itself carries the error. */
+input.invalid,
+select.invalid {
+  border-color: var(--eliminated);
+  background: var(--eliminated-soft);
+  color: var(--eliminated);
+}
+input.invalid:focus,
+select.invalid:focus {
+  outline-color: var(--eliminated);
+}
+.hint.mismatch {
+  color: var(--eliminated);
+}
+
 .grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -617,4 +633,153 @@ details.fold > summary {
   font-size: 0.85rem;
   color: var(--accent);
   margin-bottom: 0.6rem;
+}
+
+/* --- mode tabs ---------------------------------------------------------- */
+.modes {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+button.mode {
+  flex: 1;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.82rem;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+}
+button.mode.active {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* --- imported ballots --------------------------------------------------- */
+textarea {
+  width: 100%;
+  margin-top: 0.2rem;
+  padding: 0.45rem 0.55rem;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  resize: vertical;
+}
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.import-summary {
+  margin-top: 0.8rem;
+}
+.import-summary .stats {
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.import-summary .stats dd {
+  font-size: 1rem;
+}
+.import-summary details > summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+input[type="file"] {
+  padding: 0.3rem;
+  font-size: 0.78rem;
+}
+
+/* --- rule comparison ---------------------------------------------------- */
+.verdict {
+  margin: 0 0 0.8rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.88rem;
+}
+.verdict.stable {
+  border-left: 3px solid var(--elected);
+  background: var(--elected-soft);
+}
+.verdict.unstable {
+  border-left: 3px solid var(--warn-border);
+  background: var(--warn-soft);
+}
+table.sweep th,
+table.sweep td {
+  text-align: left;
+}
+table.sweep th.num,
+table.sweep td.num {
+  text-align: right;
+}
+table.sweep td {
+  white-space: normal;
+}
+table.sweep tr.baseline td {
+  background: var(--accent-soft);
+}
+table.sweep .same,
+table.sweep .muted {
+  color: var(--muted);
+}
+table.sweep .failed {
+  color: var(--eliminated);
+}
+.pill {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  margin: 0.1rem 0;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.pill.in {
+  background: var(--elected-soft);
+  color: var(--elected);
+}
+.pill.out {
+  background: var(--eliminated-soft);
+  color: var(--eliminated);
+}
+.pill.warn {
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-border);
+  color: var(--text);
+}
+
+/* --- the published ballot file ------------------------------------------ */
+.stats dd.alarm {
+  color: var(--eliminated);
+}
+.mono-hash {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  word-break: break-all;
+}
+pre.release {
+  margin: 0.6rem 0 0;
+  padding: 0.7rem 0.8rem;
+  max-height: 22rem;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.stats dd .of {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
 }
