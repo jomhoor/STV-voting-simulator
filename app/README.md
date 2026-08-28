@@ -22,7 +22,6 @@ npm install
 |---|---|
 | `npm run dev` | Starts the app at **http://localhost:5173**. Edit the settings on the left, press *Run the election*. |
 | `npm test` | Runs the regression tests against the reference paper's published results, plus the import, withdrawal and configuration tests. |
-
 | `npm run build` | Type-checks and produces a static bundle in `dist/`. |
 | `npm run test:watch` | Re-runs the tests as you edit. |
 
@@ -92,30 +91,26 @@ so; when they do not, the card names the seats that turn on the rule.
 Every assumption the reader makes is reported rather than applied silently —
 dropped empty ballots, expanded ballot weights, ignored columns, repeated names.
 
-### Other scenarios
-
-`npm run scenario` runs [`scenarios/worked-example.ts`](scenarios/worked-example.ts).
-Copy that file and adjust the config block to model a different election — it
-prints the setup, the result, whether any floor bound, how every tie resolved,
-and checks the invariants.
-
 ## Configuring an election
 
-The panel keeps the numbers consistent as you type, so an invalid election
-cannot be counted:
+Every number is entered by hand, and nothing you type moves anything else:
 
-- **The field size is authoritative.** Change one group's candidate count and
-  the others re-split the remainder proportionally, so the groups always sum to
-  the candidate total. Change the total and every group scales with it.
-- **Floors are capped at what is available.** Raising a group's reserved seats
-  beyond the unreserved remainder clamps it, and a floor can never exceed the
-  candidates standing for that group.
-- **Seats and percentages stay in step.** Set a floor either way — entering 30%
-  of the seats is rounded up.
-- **Errors block the count.** Anything that cannot be counted — more seats than
-  candidates, floors exceeding the seats — disables the run button and says
-  what to fix. Warnings (a group with no candidates, ballots too shallow for the
-  seats) are shown but do not block.
+- **Fields do not correct each other.** Change one group's candidate count and
+  only that group changes. If the groups no longer add up to the declared field
+  size, the total is marked in red and the run is blocked — a set of numbers
+  that does not fit is exactly what has to be seen, not silently repaired.
+- **An over-committed floor stands.** Reserving more seats than the chamber has
+  is not capped; the seat total is marked wrong and the count is blocked. The
+  same is true of a floor larger than the group's own candidate list.
+- **Seats and percentages stay in step within a group.** Set a floor either way;
+  the two fields track each other, and nothing outside that group moves.
+- **Shares of the electorate are optional.** Switch them off and voters spread
+  evenly. Left on, each is a whole percentage and the group shares have to add
+  up to 100.
+- **Errors block the count, warnings do not.** Anything uncountable — more seats
+  than candidates, floors exceeding the seats — disables the run button and says
+  what to fix. A group with no candidates, or ballots too shallow for the seats,
+  is shown but still counts.
 
 ## Verified against the reference implementation
 

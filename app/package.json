@@ -9,7 +9,6 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    
     "difftest:gen": "vite-node tools/difftest/generate.ts --",
     "difftest:ref": "Rscript tools/difftest/reference.R tools/difftest/cases.txt tools/difftest/reference.txt",
     "difftest": "vite-node tools/difftest/compare.ts -- tools/difftest/cases.txt tools/difftest/reference.txt"

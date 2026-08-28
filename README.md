@@ -18,7 +18,6 @@ cd app
 npm install
 npm run dev       # http://localhost:5173
 npm test          # regression tests against the reference paper, plus import, withdrawal and config tests
-
 ```
 
 See [`app/README.md`](app/README.md) for what to try first, the algorithm's
