@@ -21,7 +21,7 @@ npm install
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the app at **http://localhost:5173**. Edit the settings on the left, press *Run the election*. |
-| `npm test` | Runs the 28 regression tests against the reference paper's published results. |
+| `npm test` | Runs the regression tests against the reference paper's published results, plus the import, withdrawal and configuration tests. |
 | `npm run scenario` | Runs the 72-candidate / 36-seat self-voting scenario and prints the full result. |
 | `npm run build` | Type-checks and produces a static bundle in `dist/`. |
 | `npm run test:watch` | Re-runs the tests as you edit. |
@@ -35,6 +35,12 @@ change anything. From there:
 - **Watch a floor actually bite.** Raise *Minority bloc* reserved seats to 4.
   The *Reserved-seat interventions* card fills up with the counts where the
   floor changed who was eliminated.
+- **Declare the electorate's split, or don't.** *Share of electorate* is
+  optional: switch it off and voters are spread evenly across the groups. Left
+  on, each group's share is entered as a whole percentage and the three have to
+  add up to 100. The shares only bite in combination with *Bloc loyalty* — at
+  loyalty 0 they change nothing, and a self-voting electorate ignores them
+  entirely.
 - **Make ties decide the election.** Drag *Spread in candidate appeal* to 0.
   Candidates become interchangeable, so far more ties reach the Ordered method
   and the seeded draw.
@@ -43,6 +49,48 @@ change anything. From there:
   is the property that makes publishing the seed in advance meaningful.
 - **Confirm the count.** *Count by count* shows every quota, transfer, election
   and elimination, so any result on screen can be traced by hand.
+
+## Counting ballots cast elsewhere
+
+The **Ballots cast** tab counts real ballots instead of generated ones. Paste
+or load a file and the app works out its shape:
+
+| Shape | What it looks like |
+|---|---|
+| **BLT** | The OpaVote / OpenSTV interchange format. Carries the seat count, the candidate names and the ballot weights, so nothing else has to be entered. |
+| **CSV rank grid** | One column per candidate, each cell that candidate's rank on the ballot. |
+| **CSV choice list** | One column per rank position, each cell the *name* of the candidate placed there — what survey and form tools export. |
+
+If someone withdrew after nomination, name them in **Withdrawn candidates**.
+Their preferences are struck from every ballot and the ones behind them close
+up, so `1:A 2:W 3:B` counts as `1:A 2:B` and the election runs as though they
+had never stood — which is not the same as leaving them in with no votes, since
+that changes who is eliminated and in what order. A BLT file's own `-N`
+withdrawal lines are read automatically, and the published ballot file carries
+them back out, so a re-count of the published file agrees with the certified
+one.
+
+Reserved seats are declared in the same panel, one group per line:
+
+```
+Women (10): A01, A02, A03
+Minority bloc (2): B01, B02
+```
+
+The bracketed number is the group's floor. A candidate can appear in only one
+group; the count requires the groups to be disjoint, and a candidate who filled
+two floors at once would satisfy two guarantees with one seat.
+
+Counting these ballots produces the usual result cards, and above them **If the
+rule had been different**: the same ballots re-counted under all twelve
+combinations of quota (Droop or Hare), quota behaviour (declining as ballots
+exhaust, or held at its count-1 value) and tie-breaking family. Each row shows
+who that rule elects that the baseline does not, and who it drops. When every
+rule elects the same people, the procedural argument is moot and the card says
+so; when they do not, the card names the seats that turn on the rule.
+
+Every assumption the reader makes is reported rather than applied silently —
+dropped empty ballots, expanded ballot weights, ignored columns, repeated names.
 
 ### Other scenarios
 

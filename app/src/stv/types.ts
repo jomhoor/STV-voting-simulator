@@ -112,6 +112,18 @@ export interface StvOptions {
    * quota requires setting `eps` to 0 as well.
    */
   quotaHare?: boolean;
+  /**
+   * Candidates withdrawn after nomination. They leave the count before it
+   * starts: their preferences are struck from every ballot and the preferences
+   * behind them close up, so a ballot reading 1:A 2:W 3:B counts as 1:A 2:B.
+   *
+   * This is a real event in a real election, and doing it any other way gets it
+   * wrong. Leaving a withdrawn candidate in the count lets them absorb votes
+   * and be eliminated on their own account, which changes the transfer order;
+   * striking their preferences without closing up the ranks leaves a gap that
+   * makes the ballot invalid.
+   */
+  withdrawn?: number[];
   /** Groups with reserved-seat minimums. Assumed disjoint. */
   groups?: Group[];
   /** Seed for the final random fallback in tie-breaking. Fixed before voting. */
@@ -143,6 +155,10 @@ export interface StvResult {
   elected: number[];
   /** Eliminated candidate indices, in the order they were eliminated. */
   eliminated: number[];
+  /** Candidates withdrawn before the count, who could neither win nor lose. */
+  withdrawn: number[];
+  /** Ballots left with no preferences at all once the withdrawn were struck. */
+  emptiedByWithdrawal: number;
   /** Full count-by-count history. */
   counts: CountRow[];
   /** Every tie that had to be broken. */
