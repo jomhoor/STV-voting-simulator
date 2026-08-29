@@ -44,6 +44,9 @@ provenance, and the assumptions the simulation makes.
   in the R `vote` package during differential testing, each with a
   self-contained reproduction. Written to be circulated as a caution to others
   using the package.
+- **[`docs/changes.md`](docs/changes.md)** — (in Persian) a short note on the
+  feasibility checker, the command-line counter and its rules file, and the
+  percentage-rounding defect found while building them.
 - **[`docs/roadmap.html`](docs/roadmap.html)** — *Simulator to Ballot Box*: the
   six-phase plan for turning the simulator into a system that can run binding
   internal elections. Open it in a browser.

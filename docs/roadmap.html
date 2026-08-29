@@ -294,6 +294,21 @@
     color: var(--ink-soft);
   }
 
+  /* A finished item keeps its place in the list. The plan is more useful as a
+     record of what was decided than as a list with the done parts deleted. */
+  .work > li.done::before {
+    background: var(--verify);
+    border-color: var(--verify);
+  }
+  .done-note {
+    grid-column: 2;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--verify);
+  }
+
   .gate {
     margin-top: 0.3rem;
     background: var(--surface);
@@ -483,8 +498,10 @@
     <h2>What already exists</h2>
     <div class="built">
       <p class="section-note">
-        The count itself is done and tested. Everything below builds around it,
-        not on top of a rewrite.
+        The count itself is done and tested, and so is everything needed to run
+        one election end to end for a room that already trusts whoever operates
+        it. What remains is mostly the machinery for a room that does not.
+        Everything below builds around the count, not on top of a rewrite.
       </p>
       <ul>
         <li>
@@ -506,6 +523,29 @@
         <li>
           <strong>A simulator</strong> with bloc loyalty, candidate appeal,
           ranking depth, and self-voting electorates.
+        </li>
+        <li>
+          <strong>Ballots cast elsewhere can be counted.</strong> BLT from
+          OpaVote or OpenSTV, or a CSV of rankings from a form tool. Withdrawals
+          are applied before the count, and the same ballots are re-counted under
+          all twelve rule variants, so it is visible which seats turn on the
+          procedure and which do not.
+        </li>
+        <li>
+          <strong>A check on whether the reserved seats can be met at
+          all.</strong> Adding the floors up is not enough: when one candidate
+          qualifies for two categories the sum fits but the seats cannot be
+          filled, because a person takes one reserved seat and not two. This
+          finds the smallest set of categories that collide, names the candidates
+          being counted twice, and — when the floors are satisfiable — hands back
+          the single category each candidate should declare.
+        </li>
+        <li>
+          <strong>A count that runs without a browser.</strong> Publishing
+          ballots and a digest is a claim that the result follows from them;
+          <code>npm run count</code> is how someone who does not trust the claim
+          checks it on their own machine, instead of being asked to reproduce a
+          sequence of clicks.
         </li>
       </ul>
     </div>
@@ -535,14 +575,12 @@
             implementation and against its own invariants.
           </p>
           <ul class="work">
-            <li>
+            <li class="done">
               <b>Differential testing against the R <code>vote</code> package.</b>
-              <span>
-                Generate thousands of random ballot matrices, run both
-                implementations, assert identical output. The single highest-value
-                correctness lever available. R is not installed yet, so this
-                needs environment setup first.
-              </span>
+              <span>Thousands of random ballot matrices run through both implementations and
+                compared. It found four defects in the R package, each written up with a
+                self-contained reproduction in <code>docs/doc.md</code>.</span>
+              <span class="done-note">Done — 8,811 cases</span>
             </li>
             <li>
               <b>Property-based tests.</b>
@@ -552,39 +590,36 @@
                 weight conserved, count always terminates.
               </span>
             </li>
-            <li>
+            <li class="done">
               <b>Ballot validation and repair.</b>
-              <span>
-                Reject or correct non-consecutive ranks and duplicates; support
-                partial validity, where a ballot counts up to its first bad
-                preference. Report invalid ballots rather than silently dropping
-                them.
-              </span>
+              <span>Non-consecutive ranks and duplicates are rejected or corrected, and partial
+                validity counts a ballot up to its last good preference. Every rejected and
+                every truncated ballot is reported rather than silently dropped.</span>
+              <span class="done-note">Done</span>
             </li>
-            <li>
+            <li class="done">
               <b>Withdrawn candidates.</b>
-              <span>
-                Remove a candidate after nomination and reshuffle preferences.
-                This happens in real elections and there is currently no path
-                for it.
-              </span>
+              <span>A withdrawn candidate's preferences are struck from every ballot and the ranks
+                behind them close up, so the count runs as though they had never stood — which
+                is not the same as leaving them in with no votes, since that changes who is
+                eliminated and in what order.</span>
+              <span class="done-note">Done</span>
             </li>
-            <li>
+            <li class="done">
               <b>A canonical election file.</b>
-              <span>
-                One JSON document holding candidates, groups, floors, seats,
-                rules, the seed commitment, and the ballots. This is the unit of
-                audit and the interchange format — design it here, because
-                phases 3, 4 and 5 all depend on its shape.
-              </span>
+              <span>Ballots are published in a canonical form: identical ballots merged into weighted
+                lines and sorted, so arrival order is absent rather than hidden and two people
+                produce byte-identical files. The rules travel beside them as their own file,
+                and both digests appear in the report.</span>
+              <span class="done-note">Done</span>
             </li>
-            <li>
+            <li class="done">
               <b>A headless command-line counter.</b>
-              <span>
-                <code>stv count election.json</code> producing a deterministic
-                report. Needed for offline re-verification in phase 3 and batch
-                runs in phase 5.
-              </span>
+              <span><code>npm run count -- ballots.blt --rules rules.json</code>. The elected list, every
+                floor, every tie and how it was settled, and the count-by-count table — with the
+                SHA-256 of both inputs in the header. Two people counting the same ballots under
+                the same rules get output differing in no byte.</span>
+              <span class="done-note">Done</span>
             </li>
           </ul>
           <div class="gate">
@@ -820,14 +855,12 @@
                 where each candidate's support came from.
               </span>
             </li>
-            <li>
+            <li class="done">
               <b>A sweep runner on the simulator.</b>
-              <span>
-                Vary seed, floors, bloc loyalty and field composition across many
-                runs to answer the two questions that should precede adopting any
-                rule: <em>how often does the floor actually bind</em>, and
-                <em>how often does the draw decide a seat?</em>
-              </span>
+              <span>The same ballots re-counted under all twelve combinations of quota, quota behaviour
+                and tie-breaking family, naming the seats that turn on the rule and saying so
+                plainly when none of them do.</span>
+              <span class="done-note">Done</span>
             </li>
             <li>
               <b>Data export.</b>
