@@ -2,12 +2,17 @@ import type { AppState } from "../config/model";
 import {
   addGroup,
   allocatedCandidates,
+  affinityPercent,
   effectiveVoters,
+  groupLoyaltyPercent,
   initialState,
   removeGroup,
   reservedPercent,
   setGroupCandidates,
+  setAffinityPercent,
+  setGroupLoyaltyPercent,
   setGroupName,
+  setGroupProminent,
   setReservedPercent,
   setReservedSeats,
   setSeats,
@@ -103,8 +108,11 @@ export function mountConfigPanel(
       percent: HTMLInputElement;
       share: HTMLInputElement;
       shareRow: HTMLElement;
+      loyalty: HTMLInputElement;
+      prominent: HTMLInputElement;
       notes: HTMLElement;
     }[];
+    affinityBox: HTMLElement;
   } = {
     groupsBox: h("div", { class: "groups" }),
     candidateMeter: h("div", { class: "meter" }),
@@ -119,6 +127,7 @@ export function mountConfigPanel(
     total: numberInput({ min: 1, max: 500 }),
     votersLabel: h("span", { class: "lbl" }),
     perGroup: [],
+    affinityBox: h("div", { class: "affinity" }),
   };
 
   let stale = false;
@@ -200,6 +209,8 @@ export function mountConfigPanel(
       setValue(r.reserved, String(g.minSeats));
       setValue(r.percent, String(Math.round(reservedPercent(state, g))));
       setValue(r.share, String(Math.round(voterSharePercent(g))));
+      setValue(r.loyalty, String(Math.round(groupLoyaltyPercent(state, i))));
+      setValue(r.prominent, String(g.prominent ?? 0));
       r.shareRow.hidden = !shares;
       flag(r.share, "shares");
 
@@ -333,6 +344,8 @@ export function mountConfigPanel(
       const percent = numberInput({ min: 0, max: 100, step: 1 }) as HTMLInputElement;
       const share = numberInput({ min: 0, max: 100, step: 1 }) as HTMLInputElement;
       const shareRow = field("Share of electorate (%)", share);
+      const loyalty = numberInput({ min: 0, max: 100, step: 5 }) as HTMLInputElement;
+      const prominent = numberInput({ min: 0, max: 500 }) as HTMLInputElement;
       const notes = h("div", { class: "group-notes" });
 
       name.addEventListener("input", () => {
@@ -359,6 +372,16 @@ export function mountConfigPanel(
         setVoterSharePercent(state, i, Number(share.value));
         changed();
       });
+      loyalty.addEventListener("input", () => {
+        if (loyalty.value === "") return;
+        setGroupLoyaltyPercent(state, i, Number(loyalty.value));
+        changed();
+      });
+      prominent.addEventListener("input", () => {
+        if (prominent.value === "") return;
+        setGroupProminent(state, i, Number(prominent.value));
+        changed();
+      });
 
       const header = h("div", { class: "group-head" }, [
         h("span", { class: "chip", style: `background:${groupColor(i)}` }),
@@ -374,6 +397,7 @@ export function mountConfigPanel(
         remove.addEventListener("click", () => {
           removeGroup(state, i);
           renderGroups();
+          renderAffinity();
           changed();
         });
         header.append(remove);
@@ -388,6 +412,10 @@ export function mountConfigPanel(
             field("%", percent),
           ]),
           shareRow,
+          h("div", { class: "grid-2" }, [
+            field("Partisanship (%)", loyalty),
+            field("Known by name", prominent),
+          ]),
           notes,
         ])
       );
@@ -399,15 +427,92 @@ export function mountConfigPanel(
         percent,
         share,
         shareRow,
+        loyalty,
+        prominent,
         notes,
       });
     });
+  }
+
+  /**
+   * The matrix of how each group's voters feel about each other group.
+   *
+   * A grid rather than a list because the relation is directed: the cell for
+   * "A's voters, B's candidates" is a different fact from the cell below it,
+   * and a control that set both at once would quietly destroy the asymmetry
+   * that makes the matrix worth having. Rows are the voters; columns are the
+   * candidates being judged.
+   */
+  function renderAffinity(): void {
+    refs.affinityBox.replaceChildren();
+    const G = state.groups.length;
+    if (G < 2) {
+      refs.affinityBox.append(
+        h("p", {
+          class: "hint",
+          text: "With one group there is nobody to cross to.",
+        })
+      );
+      return;
+    }
+
+    const head = h("tr", {}, [h("th", { class: "corner", text: "" })]);
+    state.groups.forEach((g, j) => {
+      head.append(
+        h("th", { class: "num", title: `${g.name}'s candidates` }, [
+          h("span", { class: "chip", style: `background:${groupColor(j)}` }),
+        ])
+      );
+    });
+
+    const rows = state.groups.map((g, i) => {
+      const tr = h("tr", {}, [
+        h("th", { class: "left" }, [
+          h("span", { class: "chip", style: `background:${groupColor(i)}` }),
+          h("span", { text: g.name }),
+        ]),
+      ]);
+      state.groups.forEach((_, j) => {
+        if (i === j) {
+          tr.append(h("td", { class: "self", text: "—" }));
+          return;
+        }
+        const cell = numberInput({
+          min: -100,
+          max: 100,
+          step: 10,
+        }) as HTMLInputElement;
+        cell.value = String(Math.round(affinityPercent(state, i, j)));
+        cell.title = `How ${state.groups[i].name}'s voters rank ${state.groups[j].name}'s candidates`;
+        cell.addEventListener("input", () => {
+          if (cell.value === "") return;
+          setAffinityPercent(state, i, j, Number(cell.value));
+          changed();
+        });
+        tr.append(h("td", {}, [cell]));
+      });
+      return tr;
+    });
+
+    refs.affinityBox.append(
+      h("div", { class: "scroll" }, [
+        h("table", { class: "matrix" }, [
+          h("thead", {}, [head]),
+          h("tbody", {}, rows),
+        ]),
+      ]),
+      h("p", {
+        class: "hint",
+        text: "Read a row as: these voters, judging those candidates. 0 is indifference — the group counts for nothing either way. 100 is treating them as one's own. Negative is hostility, which pushes them down the ballot rather than merely leaving them off it. The two halves are independent on purpose: a large party may be happy to rank a small one whose voters will not return the favour.",
+      })
+    );
   }
 
   const addBtn = h("button", { type: "button", class: "wide" }, ["Add a group"]);
   addBtn.addEventListener("click", () => {
     addGroup(state);
     renderGroups();
+    renderAffinity();
     changed();
   });
 
@@ -459,7 +564,7 @@ export function mountConfigPanel(
   const behaviourBox = h("fieldset", {}, [
     h("legend", { text: "How people vote" }),
     slider(
-      "Bloc loyalty",
+      "Default partisanship",
       0,
       1,
       0.05,
@@ -480,7 +585,7 @@ export function mountConfigPanel(
     field("Ballot seed", seedInput),
     h("p", {
       class: "hint",
-      text: "Low appeal spread makes candidates interchangeable, which is what produces ties worth watching.",
+      text: "Default partisanship applies only to groups that set none of their own. Low appeal spread makes candidates interchangeable, which is what produces ties worth watching.",
     }),
   ]);
 
@@ -536,6 +641,7 @@ export function mountConfigPanel(
   reset.addEventListener("click", () => {
     Object.assign(state, initialState());
     renderGroups();
+    renderAffinity();
     seedInput.value = String(state.seed);
     tieSeed.value = String(state.tieSeed);
     tieMethod.value = state.tieMethod;
@@ -558,6 +664,10 @@ export function mountConfigPanel(
     ]),
     refs.groupsBox,
     addBtn,
+    h("fieldset", {}, [
+      h("legend", { text: "How the groups regard each other" }),
+      refs.affinityBox,
+    ]),
     behaviourBox,
     tieBox,
     refs.issueBox,
@@ -566,6 +676,7 @@ export function mountConfigPanel(
   );
 
   renderGroups();
+  renderAffinity();
   sync();
 
   return { sync, markStale };

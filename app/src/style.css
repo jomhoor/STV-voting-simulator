@@ -298,10 +298,18 @@ fieldset.group {
   font-weight: 600;
 }
 .chip {
+  /* inline-block, not inline: outside a flex parent an inline span ignores
+     width and height, and the chip disappears — which is what happened when
+     the same marker was reused inside table headers. */
+  display: inline-block;
+  vertical-align: middle;
   flex: 0 0 auto;
   width: 12px;
   height: 12px;
   border-radius: 3px;
+}
+.matrix th .chip {
+  margin-right: 0.35rem;
 }
 button.icon {
   flex: 0 0 auto;
@@ -808,4 +816,54 @@ pre.release {
 }
 button.mode {
   padding: 0.4rem 0.4rem;
+}
+
+/* ------------------------------------------- the group-affinity matrix ---
+   A directed relation, so the grid is not symmetric and must not look it:
+   rows are the voters doing the judging, columns the candidates being judged. */
+.matrix {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.matrix th,
+.matrix td {
+  padding: 0.2rem 0.3rem;
+  border: 1px solid var(--rule);
+  white-space: nowrap;
+}
+.matrix th.left {
+  text-align: left;
+  font-weight: 500;
+}
+.matrix th.corner {
+  border: none;
+}
+.matrix td.self {
+  background: var(--surface-sunk);
+  color: var(--ink-faint);
+  text-align: center;
+}
+.matrix input {
+  width: 4.2rem;
+  text-align: right;
+}
+.affinity .scroll {
+  overflow-x: auto;
+}
+
+/* The matrix sits in a narrow panel, so the cells carry the numbers and the
+   colour chips carry the identity; spelling both group names into every column
+   header would push the grid off the panel. */
+.affinity .matrix input {
+  width: 3.2rem;
+  padding: 0.15rem 0.25rem;
+}
+.affinity .matrix th.left {
+  max-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.8rem;
+}
+.matrix td.diag {
+  font-weight: 600;
 }

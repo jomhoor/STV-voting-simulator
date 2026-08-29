@@ -87,6 +87,72 @@ export function voterSharePercent(group: GroupSpec): number {
   return group.voterShare * 100;
 }
 
+/**
+ * Set one group's partisanship, entered as a whole percentage.
+ *
+ * This is a weight on the ballot, not a prediction of behaviour: at 60 the
+ * group's own candidates carry a pull, not a guarantee that 60% of its voters
+ * rank one first. What actually happened is in the ballot picture, which is
+ * measured from the ballots rather than restated from here.
+ */
+export function setGroupLoyaltyPercent(
+  state: AppState,
+  index: number,
+  percent: number
+): void {
+  state.groups[index].loyalty = clamp(
+    Number.isFinite(percent) ? percent : 0,
+    0,
+    100
+  ) / 100;
+}
+
+export function groupLoyaltyPercent(state: AppState, index: number): number {
+  return (state.groups[index].loyalty ?? state.blocLoyalty) * 100;
+}
+
+/** How many of a group's candidates are known by name outside it. */
+export function setGroupProminent(
+  state: AppState,
+  index: number,
+  value: number
+): void {
+  state.groups[index].prominent = Math.max(0, int(value));
+}
+
+/**
+ * Set how group `from`'s voters feel about group `to`'s candidates, as a whole
+ * percentage from -100 to 100. Only that one direction changes: the matrix is
+ * asymmetric on purpose, and writing the mirror cell as well would erase the
+ * distinction it exists to record.
+ */
+export function setAffinityPercent(
+  state: AppState,
+  from: number,
+  to: number,
+  percent: number
+): void {
+  const G = state.groups.length;
+  if (!state.affinity) state.affinity = [];
+  for (let g = 0; g < G; g++) {
+    if (!state.affinity[g]) state.affinity[g] = [];
+    for (let h = 0; h < G; h++) {
+      if (!Number.isFinite(state.affinity[g][h])) state.affinity[g][h] = 0;
+    }
+  }
+  state.affinity[from][to] =
+    clamp(Number.isFinite(percent) ? percent : 0, -100, 100) / 100;
+}
+
+export function affinityPercent(
+  state: AppState,
+  from: number,
+  to: number
+): number {
+  const v = state.affinity?.[from]?.[to];
+  return Number.isFinite(v) ? (v as number) * 100 : 0;
+}
+
 /** The declared shares added up, in percentage points. */
 export function totalVoterSharePercent(state: AppState): number {
   return state.groups.reduce((s, g) => s + voterSharePercent(g), 0);

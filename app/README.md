@@ -357,6 +357,64 @@ The app records every point where a floor changed the outcome, under
 *Reserved-seat interventions*, so a constrained result can always be told apart
 from one the votes produced on their own.
 
+## Describing a political electorate
+
+A demographic model needs one number: how much people favour their own. A
+political one does not, because parties are not symmetric and independents are
+not a party. Four things are set separately.
+
+**Partisanship, per group.** Each group carries its own, so a disciplined party
+and a loose caucus can sit in the same room. The electorate-wide *default
+partisanship* applies only to groups that set none of their own.
+
+**How the groups regard each other**, as a grid. Rows are the voters doing the
+judging, columns the candidates being judged.
+
+|  | Party A | Party B | Independents |
+|---|---|---|---|
+| **Party A** | — | 40 | 0 |
+| **Party B** | −80 | — | 0 |
+| **Independents** | 0 | 0 | — |
+
+The grid is **directed, and the two halves are independent**. Here A's voters
+will happily rank B while B's voters push A to the bottom — which is the usual
+shape of a real falling-out, and is exactly what a single number per pair cannot
+say. `0` is indifference: the group counts for nothing either way, which is what
+the model assumed before the grid existed. Negative is hostility, and it is not
+the same as indifference — an indifferent voter may still rank you on your
+merits, a hostile one demotes you for what you are.
+
+**Candidates known by name.** A group can declare that some of its candidates
+are recognised outside it. They carry a pull that owes nothing to anyone's
+group, which is what makes an unorganised field expressible: no bloc discipline
+at all, but a handful of names everybody knows.
+
+**Shares of the electorate**, as before.
+
+### Then look at the ballots before counting them
+
+All of the above are weights on a score, not predictions. Setting a group's
+partisanship to 60 does not mean 60% of its voters will rank their own first —
+it depends on how many candidates the group has, how deep the ballots go, and
+what else is on offer.
+
+So the result page opens with **what the ballots look like**, measured from the
+ballots themselves and not repeated back from the settings: first preferences
+per group against that group's share of the electorate, the share of ballots
+that never leave their own group, the candidates nobody ranked at all, and a
+grid of where each group's first preferences actually went.
+
+That last grid is the one to check. Its diagonal is the loyalty the ballots
+*show*, which is the figure to compare against what you know about the
+organisation — and its off-diagonal is whether the affinities you set produced
+any crossing at all. A first run of the default scenario reports 100% of ballots
+never leaving their own group: at that partisanship and ranking depth, the
+groups are large enough that no voter ever reaches outside. Nothing in the
+settings says so, and nothing but the ballots would have told you.
+
+The intended loop is **configure → look → correct → count**, and the count is
+the last step rather than the first.
+
 ## What the simulation assumes
 
 - **Groups are disjoint.** Each candidate belongs to exactly one group. Modelling
@@ -373,11 +431,12 @@ from one the votes produced on their own.
   floating-point transfer weights, so mathematically tied candidates routinely
   differ in the last bits; comparing exactly would let that noise decide who is
   elected, bypassing the tie-break rule declared before the count.
-- **Ballots are synthetic.** Each voter scores every candidate as a mix of
-  own-group affinity (*bloc loyalty*), a shared appeal term (*spread in
-  candidate appeal*, so popularity is correlated across voters), and private
-  taste, then ranks their top *n*. Lower appeal spread makes candidates more
-  interchangeable and produces more ties.
+- **Ballots are synthetic.** Each voter scores every candidate as a mix of a
+  group term (their own group's *partisanship*, scaled by how they regard the
+  candidate's group), a shared appeal term (*spread in candidate appeal*, so
+  popularity is correlated across voters, plus a lift for candidates known by
+  name), and private taste, then ranks their top *n*. Lower appeal spread makes
+  candidates more interchangeable and produces more ties.
 - **Droop quota, recomputed each count.** The quota is
   `live vote / (seats remaining + 1) + 0.001`. It holds steady while surpluses
   transfer exactly and falls as ballots exhaust, which is what lets the final
@@ -396,6 +455,10 @@ src/stv/          the count — engine only, no DOM
   tiebreak.ts       the forwards/backwards → Ordered → draw cascade
   stv.ts            Algorithm 1 + generalized reserved seats
 src/sim/          synthetic electorate generation
+  generate.ts       per-group partisanship, the directed affinity grid, prominence
+src/analysis/
+  picture.ts        what the ballots look like, measured before the count
+  sweep.ts          the same ballots under all twelve rule variants
 src/config/       config state and validation
   model.ts          plain setters; nothing you type moves anything else
   validate.ts       blocking errors and non-blocking warnings

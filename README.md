@@ -7,7 +7,7 @@ tie-breaking rule fixed before the ballots are counted.
 
 | Path | What it is |
 |---|---|
-| [`app/`](app/) | The simulator — TypeScript STV engine, ballot generator, ballot-file readers, a reserved-seat feasibility checker, a command-line counter, and browser UI. Start here. |
+| [`app/`](app/) | The simulator — TypeScript STV engine, a political electorate generator, ballot-file readers, a reserved-seat feasibility checker, a command-line counter, and browser UI. Start here. |
 | [`docs/`](docs/) | The reference paper and the project roadmap. |
 | [`vote/`](vote/) | The installed R `vote` package, kept as the reference implementation. |
 

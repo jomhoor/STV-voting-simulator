@@ -1,10 +1,11 @@
 import "./style.css";
+import { ballotPicture } from "./analysis/picture";
 import { sweep } from "./analysis/sweep";
 import { initialState } from "./config/model";
 import { generateElectorate } from "./sim/generate";
 import type { Electorate, SimConfig } from "./sim/generate";
 import { stv } from "./stv/stv";
-import { mountConfigPanel } from "./ui/config";
+import { groupColor, mountConfigPanel } from "./ui/config";
 import {
   feasibilityCard,
   initialFeasibilityState,
@@ -13,6 +14,7 @@ import {
 import { mountImportPanel, initialImportState } from "./ui/import";
 import type { ImportRun } from "./ui/import";
 import { mountReleaseCard } from "./ui/release";
+import { pictureCard } from "./ui/picture";
 import { renderError, renderResults } from "./ui/results";
 import { sweepCard } from "./ui/sweep";
 
@@ -48,6 +50,12 @@ function runSimulation(): void {
       state,
       state.tieSeed,
       state.tieMethod
+    );
+    // The ballots come before the count, and so does the chance to notice that
+    // they do not describe the organisation being modelled.
+    resultsEl.insertAdjacentHTML(
+      "afterbegin",
+      pictureCard(ballotPicture(electorate), groupColor)
     );
     mountReleaseCard(resultsEl, {
       ballots: electorate.ballots,
