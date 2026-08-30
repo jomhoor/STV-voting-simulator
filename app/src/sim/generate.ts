@@ -29,6 +29,20 @@ export interface GroupSpec {
    * recognises.
    */
   prominent?: number;
+  /**
+   * How closely this group's voters agree on the **order** of its own
+   * candidates, 0..1.
+   *
+   * Loyalty says a bloc prefers its own people; it does not say the bloc agrees
+   * on which of them comes first. A party that circulates a ranked slate gets
+   * both, and the difference matters more than it looks: when everyone writes
+   * the same name at the top, that name clears the quota on the first count
+   * and the ballots are spent immediately. When each member orders the same
+   * people to their own taste, the group's vote spreads thin and is decided by
+   * transfers instead. At 0 the order is private taste; at 1 every voter
+   * follows the same list from the top down.
+   */
+  slate?: number;
 }
 
 export interface SimConfig {
@@ -80,6 +94,18 @@ export interface SimConfig {
    * per-group `voterShare` are ignored, since both follow from the candidates.
    */
   selfVoting?: boolean;
+  /**
+   * Candidates vote in their own election and rank themselves first, alongside
+   * `voters − candidates` ordinary members who do not stand.
+   *
+   * This is the ordinary shape of an internal election and it is not the same
+   * as either extreme. When most of the electorate is standing, a candidate's
+   * own first preference is a fixed block of the quota that costs nothing to
+   * obtain, and the smaller the quota the larger that block looms — which is
+   * exactly the regime a body elects itself in. `selfVoting` is the limiting
+   * case where nobody but the candidates votes.
+   */
+  candidatesVote?: boolean;
   /** Seed for ballot generation (separate from the tie-break seed). */
   seed: number;
 }
@@ -146,15 +172,24 @@ export function generateElectorate(config: SimConfig): Electorate {
     }
   });
 
-  // When the candidates are the electorate there is exactly one voter per
-  // candidate, and each shares that candidate's group.
+  // Candidates may vote in their own election. In the limiting case they are
+  // the whole electorate; otherwise ordinary members make up the rest.
   const selfVoting = config.selfVoting === true;
+  const candidatesVote = selfVoting || config.candidatesVote === true;
   const nVoters = selfVoting ? M : config.voters;
 
+  if (candidatesVote && nVoters < M) {
+    throw new Error(
+      `${nVoters} voters but ${M} candidates: every candidate votes, so there cannot be fewer voters than candidates.`
+    );
+  }
+
   const voterGroup: number[] = [];
-  if (selfVoting) {
+  if (candidatesVote) {
+    // Voter i < M is candidate i, and belongs to that candidate's group.
     for (let i = 0; i < M; i++) voterGroup.push(candidateGroup[i]);
-  } else {
+  }
+  if (!candidatesVote || nVoters > M) {
     // Assign voters to groups in proportion to the declared shares. With no
     // shares declared at all, spread them evenly rather than dumping the whole
     // electorate into whichever group the search happens to end on.
@@ -165,7 +200,9 @@ export function generateElectorate(config: SimConfig): Electorate {
     const shares = declaredTotal > 0 ? declared : declared.map(() => 1);
     const shareTotal = declaredTotal > 0 ? declaredTotal : shares.length;
 
-    for (let i = 0; i < nVoters; i++) {
+    // The members who are not standing; when nobody stands, that is everyone.
+    const ordinary = candidatesVote ? nVoters - M : nVoters;
+    for (let i = 0; i < ordinary; i++) {
       let r = rng.next() * shareTotal;
       let gi = 0;
       for (; gi < shares.length - 1; gi++) {
@@ -194,6 +231,21 @@ export function generateElectorate(config: SimConfig): Electorate {
     })
   );
 
+  // Each group's agreed running order, and where each of its candidates sits
+  // in it. The order is the group's own quality ranking, which is what a
+  // selection meeting would plausibly produce.
+  const slateWeight = config.groups.map((spec) => (spec.slate ?? 0) * 5);
+  const slateBonus = new Array<number>(M).fill(0);
+  groups.forEach((g, gi) => {
+    const size = Math.max(1, g.members.length);
+    [...g.members]
+      .sort((a, b) => quality[b] - quality[a])
+      .forEach((c, pos) => {
+        slateBonus[c] = 1 - pos / size;
+      });
+    void gi;
+  });
+
   const qualityWeight = config.qualitySpread * 5;
   const depth = Math.min(Math.max(1, Math.floor(config.rankingDepth)), M);
 
@@ -209,15 +261,20 @@ export function generateElectorate(config: SimConfig): Electorate {
       // not care about parties has no one to be hostile towards.
       score:
         loyaltyWeight[mine] * affinity[mine][candidateGroup[j]] +
+        // The slate applies only within the voter's own group: it is a running
+        // order the group agreed on, not an opinion about anyone else.
+        (candidateGroup[j] === mine ? slateWeight[mine] * slateBonus[j] : 0) +
         qualityWeight * (quality[j] + (prominent[j] ? 1 : 0)) +
         rng.next(),
     }));
     scored.sort((a, b) => b.score - a.score);
 
-    // Self-voters put themselves first, then fill the rest in score order.
-    const ordering = selfVoting
-      ? [i, ...scored.map((s) => s.j).filter((j) => j !== i)]
-      : scored.map((s) => s.j);
+    // A candidate who votes puts themselves first, then fills the rest in
+    // score order. Voters i >= M are members who are not standing.
+    const ordering =
+      candidatesVote && i < M
+        ? [i, ...scored.map((s) => s.j).filter((j) => j !== i)]
+        : scored.map((s) => s.j);
 
     const ballot = new Array<number>(M).fill(0);
     for (let k = 0; k < depth; k++) ballot[ordering[k]] = k + 1;

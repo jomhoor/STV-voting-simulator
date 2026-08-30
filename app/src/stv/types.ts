@@ -179,6 +179,30 @@ export interface StvResult {
   invalidBallots: InvalidBallot[];
   /** Ballots truncated to their valid prefix under `invalidPartial`. */
   correctedBallots: CorrectedBallot[];
+  /** Which preference ranks the count actually spent. */
+  rankEffect: RankEffect;
+}
+
+/**
+ * Where the electorate's voting power was actually spent.
+ *
+ * A ballot ranks many candidates but only part of it ever does work: the weight
+ * that stays with a candidate at the moment they reach quota is what elected
+ * them. Attributing that weight to the rank the voter originally wrote answers
+ * a question the count otherwise hides — how deep into a ballot the decision
+ * really went. A field that asks for thirty preferences and spends three is
+ * asking for work it does not use.
+ */
+export interface RankEffect {
+  /** `usedAtRank[r]` = ballot weight that elected someone at preference r+1. */
+  usedAtRank: number[];
+  /**
+   * Weight that elected nobody — ballots exhausted before the seats were
+   * filled, plus the remainder left over once the last seat was won.
+   */
+  neverUsed: number;
+  /** Total weight in play, equal to the number of valid ballots. */
+  total: number;
 }
 
 export interface InvalidBallot {

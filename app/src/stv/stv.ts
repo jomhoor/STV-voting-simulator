@@ -92,6 +92,12 @@ export function stv(
     );
   }
 
+  // The rank each candidate held on each ballot as it was cast, kept before
+  // withdrawal renumbers anything. Used only to report which preferences the
+  // count actually spent.
+  const castRank = ballots.map((row) => row.slice());
+  const usedAtRank = new Array<number>(M).fill(0);
+
   // A withdrawal happens before the count, not during it: strike the candidate
   // from every ballot and close the ranks up behind them, so the ballot reads
   // as though they had never stood. Everything downstream — the quota, the
@@ -373,7 +379,15 @@ export function stv(
       retained = Math.min(v, quota);
       const surplusFraction = v > 0 ? Math.max(0, (v - quota) / v) : 0;
       for (let i = 0; i < Y.length; i++) {
-        if (Y[i][chosen] === 1) w[i] *= surplusFraction;
+        if (Y[i][chosen] !== 1) continue;
+        // The share of this ballot's weight that stays with the candidate is
+        // what elected them; the rest travels on. Attributing it to the rank
+        // the voter originally gave this candidate answers "which preference
+        // did my vote actually get spent on".
+        const spent = w[i] * (1 - surplusFraction);
+        const r = castRank[i][chosen];
+        if (spent > 0 && r > 0) usedAtRank[r - 1] += spent;
+        w[i] *= surplusFraction;
       }
       seatsLeft--;
       elected.push(chosen);
@@ -456,6 +470,12 @@ export function stv(
     validBallots: ballots.length,
     invalidBallots: audit.invalid,
     correctedBallots: audit.corrected,
+    rankEffect: {
+      usedAtRank,
+      neverUsed:
+        ballots.length - usedAtRank.reduce((sum, x) => sum + x, 0),
+      total: ballots.length,
+    },
   };
 }
 

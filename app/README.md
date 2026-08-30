@@ -384,12 +384,38 @@ the model assumed before the grid existed. Negative is hostility, and it is not
 the same as indifference — an indifferent voter may still rank you on your
 merits, a hostile one demotes you for what you are.
 
+**Slate discipline.** Loyalty says a bloc prefers its own people; it does not
+say the bloc agrees on *which of them comes first*. A party that circulates a
+ranked list gets both, and the difference is larger than it looks: when everyone
+writes the same name at the top, that name clears the quota on the first count
+and those ballots are spent immediately; when each member orders the same people
+to their own taste, the group's vote spreads thin and is settled by transfers
+instead. Set per group, from 0 (private taste) to 1 (everyone follows the list).
+
 **Candidates known by name.** A group can declare that some of its candidates
 are recognised outside it. They carry a pull that owes nothing to anyone's
 group, which is what makes an unorganised field expressible: no bloc discipline
 at all, but a handful of names everybody knows.
 
 **Shares of the electorate**, as before.
+
+### Elections a body holds for itself
+
+In an internal election most of the electorate is often standing. Set
+**candidates vote** and every candidate casts a ballot ranking themselves first,
+alongside `voters − candidates` ordinary members who do not stand. This is not a
+detail. A candidate's own first preference is a fixed block of the quota that
+costs nothing to obtain, and the smaller the quota the larger that block looms —
+which is exactly the regime a body elects itself in.
+
+It also puts a ceiling on the count that no amount of good behaviour can lift.
+Every candidate who is *not* elected holds their own ballot at full weight until
+they are eliminated, so that weight is committed in advance to being spent
+somewhere other than the voter's first preference. In a 114-voter, 72-candidate,
+36-seat election, 36 units — **31.6% of the electorate** — are spoken for before
+a single vote is read.
+
+`selfVoting` is the limiting case where nobody but the candidates votes.
 
 ### Then look at the ballots before counting them
 
@@ -437,6 +463,12 @@ the last step rather than the first.
   popularity is correlated across voters, plus a lift for candidates known by
   name), and private taste, then ranks their top *n*. Lower appeal spread makes
   candidates more interchangeable and produces more ties.
+- **Which preferences the count spent** is reported on every result as
+  `rankEffect`: the ballot weight that elected someone at each preference rank,
+  plus the weight that elected nobody. A ballot ranks many candidates but only
+  the part that stays with a candidate at the moment they reach quota does any
+  work, so this is the honest answer to "how deep into the ballot did the
+  decision go" — and it is usually far shallower than the ballot asked for.
 - **Droop quota, recomputed each count.** The quota is
   `live vote / (seats remaining + 1) + 0.001`. It holds steady while surpluses
   transfer exactly and falls as ballots exhaust, which is what lets the final
@@ -458,7 +490,9 @@ src/sim/          synthetic electorate generation
   generate.ts       per-group partisanship, the directed affinity grid, prominence
 src/analysis/
   picture.ts        what the ballots look like, measured before the count
+  breadth.ts        plurality-at-large reconstructed from ranked ballots
   sweep.ts          the same ballots under all twelve rule variants
+tools/political-group.ts  a real internal election, rebuilt in the simulator
 src/config/       config state and validation
   model.ts          plain setters; nothing you type moves anything else
   validate.ts       blocking errors and non-blocking warnings
